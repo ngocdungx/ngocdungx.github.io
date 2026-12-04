@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'ngocdung-portfolio-';
-const CACHE_NAME = `${CACHE_PREFIX}v26`;
+const CACHE_NAME = `${CACHE_PREFIX}v27`;
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/assets/css/styles.css?v=6.2',
+  '/assets/css/styles.css?v=6.3',
   '/assets/css/resources.css?v=1.6',
-  '/assets/js/main.js?v=4.2',
+  '/assets/js/main.js?v=4.3',
   '/tai-nguyen/',
   '/assets/js/resources.js?v=1.5',
   '/assets/data/resources.json',

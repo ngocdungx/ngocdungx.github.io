@@ -737,7 +737,7 @@
       <div class="mobile-cards" id="fileCardContainer"></div>
     </div>
 
-    <div class="footer-text">Một dự án của DungX <a href="https://www.facebook.com/tangocdungx" target="_blank"
+    <div class="footer-text">Một dự án của DungX <a href="https://www.facebook.com/tangocdungx" target="_blank" rel="noopener noreferrer"
         title="Facebook"><i class="bi bi-facebook"></i></a></div>
   </div>
 
@@ -879,22 +879,52 @@
       }
     }
 
+    async function callWorkerPost(payload) {
+      var pin = sessionStorage.getItem("xfile_pin") || "";
+      var headers = { "Content-Type": "application/json" };
+      if (pin) headers["X-Upload-Pin"] = pin;
+
+      var res = await fetch(API_URL, {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify(payload)
+      });
+      var data = await res.json();
+
+      if (res.status === 401 || (data && data.code === "REQUIRE_PIN")) {
+        sessionStorage.removeItem("xfile_pin");
+        var inputPin = prompt("Hệ thống yêu cầu mã PIN bảo mật để thực hiện thao tác này:");
+        if (!inputPin) {
+          throw "Đã hủy nhập mã PIN";
+        }
+        sessionStorage.setItem("xfile_pin", inputPin);
+        headers["X-Upload-Pin"] = inputPin;
+        res = await fetch(API_URL, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(payload)
+        });
+        data = await res.json();
+        if (res.status === 401 || (data && data.code === "REQUIRE_PIN")) {
+          sessionStorage.removeItem("xfile_pin");
+          throw "Mã PIN không chính xác";
+        }
+      }
+      return data;
+    }
+
     async function uploadSingleFilePromise(file, onProgress) {
       if (file.size > MAX_FILE_SIZE_BYTES) {
         throw "File '" + file.name + "' vượt quá giới hạn 5GB";
       }
 
       // Bước 1: Xin Presigned PUT URL từ Cloudflare Worker
-      var urlRes = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "get_upload_url",
-          name: file.name,
-          type: file.type || "application/octet-stream"
-        })
+      var urlJson = await callWorkerPost({
+        action: "get_upload_url",
+        name: file.name,
+        size: file.size,
+        type: file.type || "application/octet-stream"
       });
-      var urlJson = await urlRes.json();
       if (urlJson.status !== "success" || !urlJson.data || !urlJson.data.uploadUrl) {
         throw urlJson.message || "Không lấy được link upload từ Worker";
       }
@@ -1076,14 +1106,14 @@
               + '<td class="text-muted small text-center">' + escapeHtml(f.size) + '</td>'
               + '<td class="text-muted small text-center" style="white-space:nowrap;font-size:0.83rem;"><i class="bi bi-clock me-1 text-primary"></i>' + escapeHtml(dateDisplay) + '</td>'
               + '<td><div class="action-group">'
-              + '<a href="' + f.url + '" target="_blank" class="btn-action btn-dl" title="Tải xuống"><i class="bi bi-download"></i></a>'
+              + '<a href="' + f.url + '" target="_blank" rel="noopener noreferrer" class="btn-action btn-dl" title="Tải xuống"><i class="bi bi-download"></i></a>'
               + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del" title="Xóa file"><i class="bi bi-trash"></i></button>'
               + '</div></td></tr>';
             ch += '<div class="file-card">'
               + '<div class="file-card-name">' + iconHtml + '<span class="fname" title="' + safeName + '">' + safeName + '</span></div>'
               + '<div class="file-card-meta"><span><i class="bi bi-hdd me-1"></i>' + escapeHtml(f.size) + '</span><span><i class="bi bi-clock me-1"></i>' + escapeHtml(dateDisplay) + '</span></div>'
               + '<div class="file-card-actions">'
-              + '<a href="' + f.url + '" target="_blank" class="btn-action btn-dl"><i class="bi bi-download me-1"></i>Tải</a>'
+              + '<a href="' + f.url + '" target="_blank" rel="noopener noreferrer" class="btn-action btn-dl"><i class="bi bi-download me-1"></i>Tải</a>'
               + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del"><i class="bi bi-trash me-1"></i>Xóa</button>'
               + '</div></div>';
           });
@@ -1112,16 +1142,10 @@
         el.disabled = true;
       }
       try {
-        var payload = {
+        var res = await callWorkerPost({
           action: "delete",
           fileId: id
-        };
-        var response = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
         });
-        var res = await response.json();
         if (res.status === "success") {
           loadFiles();
         } else {

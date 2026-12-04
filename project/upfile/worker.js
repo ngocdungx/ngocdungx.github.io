@@ -19,7 +19,7 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, X-Upload-Pin",
       "Access-Control-Max-Age": "86400",
     };
 
@@ -43,9 +43,24 @@ export default {
         const body = await request.json();
         const action = body.action;
 
+        // Nếu Worker có cấu hình UPLOAD_PIN, bắt buộc kiểm tra mã PIN cho upload & delete
+        if (env.UPLOAD_PIN && (action === "get_upload_url" || action === "delete")) {
+          const clientPin = request.headers.get("X-Upload-Pin") || body.pin || "";
+          if (clientPin !== env.UPLOAD_PIN) {
+            return jsonResponse(
+              { status: "error", code: "REQUIRE_PIN", message: "Mã PIN không đúng hoặc chưa nhập mã PIN" },
+              401,
+              corsHeaders
+            );
+          }
+        }
+
         if (action === "get_upload_url") {
           if (!body.name) {
             return jsonResponse({ status: "error", message: "Thiếu tên file" }, 400, corsHeaders);
+          }
+          if (body.size && Number(body.size) > 5 * 1024 * 1024 * 1024) {
+            return jsonResponse({ status: "error", message: "File vượt quá giới hạn 5GB" }, 400, corsHeaders);
           }
           const safeName = String(body.name).replace(/[\\/:*?"<>|]/g, "_").trim();
           const key = `${Date.now()}__${safeName}`;
