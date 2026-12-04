@@ -2765,11 +2765,8 @@ body.light-theme .footer__social-btn:hover {
 
 /*==================== CONTACT SECTION ====================*/
 .contact__container {
-    display: grid;
-    grid-template-columns: 1fr 1.35fr;
-    gap: 2rem;
-    align-items: start;
-    margin-top: 2rem;
+    max-width: 780px;
+    margin: 2rem auto 0;
 }
 
 .contact__info-card,
@@ -2806,8 +2803,8 @@ body.light-theme .footer__social-btn:hover {
 }
 
 .contact__methods {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: 1rem;
     margin-bottom: 1.85rem;
 }
@@ -3090,6 +3087,10 @@ body.light-theme .contact__form-select option {
 }
 
 @media screen and (max-width: 640px) {
+    .contact__methods {
+        grid-template-columns: 1fr;
+    }
+
     .contact__info-card,
     .contact__form-card {
         padding: 1.5rem;
