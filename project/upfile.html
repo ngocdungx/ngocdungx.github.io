@@ -1061,12 +1061,12 @@
     }
 
     function formatCountdown14Days(timestamp) {
-      if (!timestamp) return { text: '14 ngày', cls: 'text-muted', icon: 'bi-hourglass-split text-primary' };
+      if (!timestamp) return { expired: false, text: '14 ngày', cls: 'text-muted', icon: 'bi-hourglass-split text-primary' };
       var RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
       var remainingMs = (Number(timestamp) + RETENTION_MS) - Date.now();
 
       if (remainingMs <= 0) {
-        return { text: 'Sắp xóa (0 ngày)', cls: 'text-danger fw-semibold', icon: 'bi-exclamation-circle text-danger' };
+        return { expired: true, text: '', cls: '', icon: '' };
       }
 
       var totalMinutes = Math.floor(remainingMs / (60 * 1000));
@@ -1076,6 +1076,7 @@
 
       if (days === 0) {
         return {
+          expired: false,
           text: 'Còn ' + hours + ' giờ ' + mins + ' phút',
           cls: 'text-danger fw-semibold',
           icon: 'bi-hourglass-bottom text-danger'
@@ -1085,6 +1086,7 @@
       var cls = days <= 2 ? 'text-warning fw-semibold' : 'text-muted';
       var icon = days <= 2 ? 'bi-hourglass-split text-warning' : 'bi-hourglass-split text-primary';
       return {
+        expired: false,
         text: 'Còn ' + days + ' ngày ' + hours + ' giờ',
         cls: cls,
         icon: icon
@@ -1128,9 +1130,10 @@
         } else {
           files.forEach(function (f) {
             if (f.isTrashed) return;
+            var countdown = formatCountdown14Days(f.timestamp);
+            if (countdown.expired) return;
             cnt++;
             var dateDisplay = formatDateTime(f.date);
-            var countdown = formatCountdown14Days(f.timestamp);
             var iconHtml = getFileIcon(f.name);
             var safeName = escapeHtml(f.name);
             var safeId = escapeHtml(f.id);
@@ -1149,8 +1152,14 @@
               + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del"><i class="bi bi-trash me-1"></i>Xóa</button>'
               + '</div></div>';
           });
-          tb.innerHTML = th;
-          cc.innerHTML = ch;
+          if (cnt === 0) {
+            var em2 = '<div class="empty-state"><i class="bi bi-inbox"></i>Chưa có file nào</div>';
+            tb.innerHTML = '<tr><td colspan="4">' + em2 + '</td></tr>';
+            cc.innerHTML = em2;
+          } else {
+            tb.innerHTML = th;
+            cc.innerHTML = ch;
+          }
           cb.textContent = cnt;
           cb.style.display = cnt > 0 ? 'inline' : 'none';
         }
