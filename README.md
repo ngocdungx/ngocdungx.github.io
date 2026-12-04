@@ -149,7 +149,7 @@ ngocdungx.github.io/
 Nếu bạn thấy các dự án nhỏ này thú vị hoặc có ích, hãy để lại một ⭐️ **Star** cho kho lưu trữ này nhé!
 
 - **Họ và tên**: Tạ Ngọc Dũng
-- **Facebook**: [facebook.com/61592643973967](https://www.facebook.com/profile.php?id=61592643973967)
+- **Facebook**: [facebook.com/dungxmeta](https://www.facebook.com/dungxmeta)
 - **YouTube**: [@tangocdung](https://www.youtube.com/@tangocdung)
 - **X (Twitter)**: [@ngocdungvn](https://x.com/ngocdungvn)
 - **Website cá nhân**: [https://ngocdungx.github.io/](https://ngocdungx.github.io/)
