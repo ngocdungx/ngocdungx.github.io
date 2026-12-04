@@ -727,7 +727,7 @@
             <tr>
               <th style="text-align:left;padding-left:24px;">Tên File</th>
               <th style="width:130px;text-align:center;white-space:nowrap;">Dung lượng</th>
-              <th style="width:180px;text-align:center;white-space:nowrap;">Thời gian</th>
+              <th style="width:180px;text-align:center;white-space:nowrap;">Ngày xóa</th>
               <th style="width:110px;text-align:center;white-space:nowrap;">Thao tác</th>
             </tr>
           </thead>
@@ -1060,6 +1060,37 @@
       return str;
     }
 
+    function formatCountdown14Days(timestamp) {
+      if (!timestamp) return { text: '14 ngày', cls: 'text-muted', icon: 'bi-hourglass-split text-primary' };
+      var RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+      var remainingMs = (Number(timestamp) + RETENTION_MS) - Date.now();
+
+      if (remainingMs <= 0) {
+        return { text: 'Sắp xóa (0 ngày)', cls: 'text-danger fw-semibold', icon: 'bi-exclamation-circle text-danger' };
+      }
+
+      var totalMinutes = Math.floor(remainingMs / (60 * 1000));
+      var days = Math.floor(totalMinutes / (24 * 60));
+      var hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+      var mins = totalMinutes % 60;
+
+      if (days === 0) {
+        return {
+          text: 'Còn ' + hours + ' giờ ' + mins + ' phút',
+          cls: 'text-danger fw-semibold',
+          icon: 'bi-hourglass-bottom text-danger'
+        };
+      }
+
+      var cls = days <= 2 ? 'text-warning fw-semibold' : 'text-muted';
+      var icon = days <= 2 ? 'bi-hourglass-split text-warning' : 'bi-hourglass-split text-primary';
+      return {
+        text: 'Còn ' + days + ' ngày ' + hours + ' giờ',
+        cls: cls,
+        icon: icon
+      };
+    }
+
     async function loadFiles() {
       var tb = document.getElementById('fileTableBody');
       var cc = document.getElementById('fileCardContainer');
@@ -1099,19 +1130,20 @@
             if (f.isTrashed) return;
             cnt++;
             var dateDisplay = formatDateTime(f.date);
+            var countdown = formatCountdown14Days(f.timestamp);
             var iconHtml = getFileIcon(f.name);
             var safeName = escapeHtml(f.name);
             var safeId = escapeHtml(f.id);
             th += '<tr><td class="filename-cell ps-4"><div class="filename-wrap">' + iconHtml + '<span class="fname" title="' + safeName + '">' + safeName + '</span></div></td>'
               + '<td class="text-muted small text-center">' + escapeHtml(f.size) + '</td>'
-              + '<td class="text-muted small text-center" style="white-space:nowrap;font-size:0.83rem;"><i class="bi bi-clock me-1 text-primary"></i>' + escapeHtml(dateDisplay) + '</td>'
+              + '<td class="' + countdown.cls + ' small text-center" style="white-space:nowrap;font-size:0.83rem;" title="Tải lên: ' + escapeHtml(dateDisplay) + '"><i class="bi ' + countdown.icon + ' me-1"></i>' + escapeHtml(countdown.text) + '</td>'
               + '<td><div class="action-group">'
               + '<a href="' + f.url + '" target="_blank" rel="noopener noreferrer" class="btn-action btn-dl" title="Tải xuống"><i class="bi bi-download"></i></a>'
               + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del" title="Xóa file"><i class="bi bi-trash"></i></button>'
               + '</div></td></tr>';
             ch += '<div class="file-card">'
               + '<div class="file-card-name">' + iconHtml + '<span class="fname" title="' + safeName + '">' + safeName + '</span></div>'
-              + '<div class="file-card-meta"><span><i class="bi bi-hdd me-1"></i>' + escapeHtml(f.size) + '</span><span><i class="bi bi-clock me-1"></i>' + escapeHtml(dateDisplay) + '</span></div>'
+              + '<div class="file-card-meta"><span><i class="bi bi-hdd me-1"></i>' + escapeHtml(f.size) + '</span><span class="' + countdown.cls + '" title="Tải lên: ' + escapeHtml(dateDisplay) + '"><i class="bi ' + countdown.icon + ' me-1"></i>' + escapeHtml(countdown.text) + '</span></div>'
               + '<div class="file-card-actions">'
               + '<a href="' + f.url + '" target="_blank" rel="noopener noreferrer" class="btn-action btn-dl"><i class="bi bi-download me-1"></i>Tải</a>'
               + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del"><i class="bi bi-trash me-1"></i>Xóa</button>'
