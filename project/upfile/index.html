@@ -671,7 +671,7 @@
     <div class="upload-card" id="dropZone">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <label class="form-label fw-bold mb-0" style="font-size:0.82rem;letter-spacing:0.5px;color:#455a64;">
-          <i class="bi bi-cloud-arrow-up-fill me-1" style="color:#1565c0;"></i> TẢI LÊN FILE MỚI (LƯU TẠM 14 NGÀY - TỐI ĐA 50MB)
+          <i class="bi bi-cloud-arrow-up-fill me-1" style="color:#1565c0;"></i> TẢI LÊN FILE MỚI (LƯU TẠM 14 NGÀY - TỐI ĐA 5GB)
         </label>
         <span class="text-muted small d-none d-sm-inline" style="font-size:0.75rem;"><i class="bi bi-arrows-move me-1"></i>Kéo thả file vào bất kỳ đâu</span>
       </div>
@@ -743,8 +743,10 @@
 
   <script>
     // --- CẤU HÌNH API ---
-    // Dán URL Web App bạn nhận được sau khi Deploy Google Apps Script vào đây:
-    const API_URL = "https://script.google.com/macros/s/AKfycbwhoBwBvunUxUZmhGtQEicOOSiCHdMh6X06BGqI-KYLUm-tE7H8eBMtFgGdIH5SbXug/exec";
+    // URL Cloudflare Worker kết nối tới R2 Bucket:
+    const API_URL = "https://xfile-api.ta-ngoc-dung.workers.dev";
+
+    const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024 * 1024; // 5GB (giới hạn 1 lần PUT của Cloudflare R2)
 
     window.onload = function () {
       loadFiles();
@@ -827,7 +829,7 @@
 
     async function handleUploadBatch() {
       if (!checkConfig()) {
-        alert("Chưa cấu hình API_URL! Vui lòng mở file index.html và dán link Web App của Google Apps Script.");
+        alert("Chưa cấu hình API_URL! Vui lòng mở file index.html và dán URL của Cloudflare Worker.");
         return;
       }
       var fileInput = document.getElementById('fileInput');
@@ -844,19 +846,23 @@
       pc.style.display = 'block'; st.innerHTML = "";
       var total = files.length, ok = 0, fail = 0, failed = [];
       for (var i = 0; i < total; i++) {
+        var currentIndex = i;
         cf.innerHTML = '<span class="d-inline-flex align-items-center gap-1 text-truncate" style="max-width:100%;white-space:nowrap;">'
           + getFileIcon(files[i].name)
-          + '<span class="text-truncate">' + files[i].name + '</span>'
+          + '<span class="text-truncate">' + escapeHtml(files[i].name) + '</span>'
           + '</span>';
+        pb.style.width = "0%";
+        pt.innerText = 'Đang chuẩn bị (' + (i + 1) + '/' + total + ')...';
         try {
-          await uploadSingleFilePromise(files[i]);
+          await uploadSingleFilePromise(files[i], function (percent, loadedMB, totalMB) {
+            pb.style.width = percent + "%";
+            pt.innerText = 'Đang tải (' + (currentIndex + 1) + '/' + total + '): ' + percent + '% (' + loadedMB + '/' + totalMB + ' MB)';
+          });
           ok++;
         } catch (err) {
           fail++;
-          failed.push(files[i].name + " (" + err + ")");
+          failed.push(escapeHtml(files[i].name) + " (" + escapeHtml(String(err)) + ")");
         }
-        pb.style.width = Math.round(((i + 1) / total) * 100) + "%";
-        pt.innerText = 'Hoàn thành ' + (i + 1) + '/' + total;
       }
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>TẢI LÊN';
@@ -873,37 +879,64 @@
       }
     }
 
-    function uploadSingleFilePromise(file) {
+    async function uploadSingleFilePromise(file, onProgress) {
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        throw "File '" + file.name + "' vượt quá giới hạn 5GB";
+      }
+
+      // Bước 1: Xin Presigned PUT URL từ Cloudflare Worker
+      var urlRes = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "get_upload_url",
+          name: file.name,
+          type: file.type || "application/octet-stream"
+        })
+      });
+      var urlJson = await urlRes.json();
+      if (urlJson.status !== "success" || !urlJson.data || !urlJson.data.uploadUrl) {
+        throw urlJson.message || "Không lấy được link upload từ Worker";
+      }
+
+      // Bước 2: Upload thẳng từ trình duyệt lên Cloudflare R2 bằng XHR để theo dõi % tiến trình
       return new Promise(function (resolve, reject) {
-        if (file.size > 50 * 1024 * 1024) { reject("File '" + file.name + "' vượt quá 50MB"); return; }
-        var r = new FileReader();
-        r.onerror = function () { reject("Không thể đọc file: " + file.name); };
-        r.onload = async function () {
-          try {
-            var payload = {
-              action: "upload",
-              data: r.result,
-              name: file.name,
-              type: file.type || "application/octet-stream"
-            };
-            // Dùng text/plain để tránh CORS preflight OPTIONS request bị chặn trên GAS
-            var response = await fetch(API_URL, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify(payload)
-            });
-            var res = await response.json();
-            if (res.status === "success") {
-              resolve(res.data);
-            } else {
-              reject(res.message || "Lỗi tải file lên Drive");
-            }
-          } catch (err) {
-            reject(err.message || "Lỗi kết nối");
+        var xhr = new XMLHttpRequest();
+        xhr.open("PUT", urlJson.data.uploadUrl, true);
+        xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+
+        xhr.upload.onprogress = function (e) {
+          if (e.lengthComputable && typeof onProgress === "function") {
+            var percent = Math.round((e.loaded / e.total) * 100);
+            var loadedMB = (e.loaded / 1024 / 1024).toFixed(1);
+            var totalMB = (e.total / 1024 / 1024).toFixed(1);
+            onProgress(percent, loadedMB, totalMB);
           }
         };
-        r.readAsDataURL(file);
+
+        xhr.onload = function () {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(urlJson.data.key);
+          } else {
+            reject("Lỗi R2 (" + xhr.status + "): Kiểm tra lại cấu hình CORS trên Bucket R2");
+          }
+        };
+
+        xhr.onerror = function () {
+          reject("Lỗi kết nối khi tải thẳng lên R2 (kiểm tra CORS hoặc mạng)");
+        };
+
+        xhr.send(file);
       });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function getFileIcon(name) {
@@ -1004,8 +1037,8 @@
 
       if (!checkConfig()) {
         var notice = '<div class="alert alert-warning border-0 shadow-sm rounded-3 p-3 text-start m-2">' +
-          '<div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i> Chưa liên kết API Google Apps Script</div>' +
-          '<div class="small text-muted">Vui lòng Deploy Google Apps Script dưới dạng Web App và dán URL vào biến <code>API_URL</code> trong file <code>index.html</code>.</div>' +
+          '<div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1 text-warning"></i> Chưa liên kết Cloudflare Worker API</div>' +
+          '<div class="small text-muted">Vui lòng Deploy file <code>worker.js</code> lên Cloudflare Workers và dán URL Worker vào biến <code>API_URL</code> trong file <code>index.html</code>.</div>' +
           '</div>';
         tb.innerHTML = '<tr><td colspan="4">' + notice + '</td></tr>';
         cc.innerHTML = notice;
@@ -1037,19 +1070,21 @@
             cnt++;
             var dateDisplay = formatDateTime(f.date);
             var iconHtml = getFileIcon(f.name);
-            th += '<tr><td class="filename-cell ps-4"><div class="filename-wrap">' + iconHtml + '<span class="fname" title="' + f.name + '">' + f.name + '</span></div></td>'
-              + '<td class="text-muted small text-center">' + f.size + '</td>'
-              + '<td class="text-muted small text-center" style="white-space:nowrap;font-size:0.83rem;"><i class="bi bi-clock me-1 text-primary"></i>' + dateDisplay + '</td>'
+            var safeName = escapeHtml(f.name);
+            var safeId = escapeHtml(f.id);
+            th += '<tr><td class="filename-cell ps-4"><div class="filename-wrap">' + iconHtml + '<span class="fname" title="' + safeName + '">' + safeName + '</span></div></td>'
+              + '<td class="text-muted small text-center">' + escapeHtml(f.size) + '</td>'
+              + '<td class="text-muted small text-center" style="white-space:nowrap;font-size:0.83rem;"><i class="bi bi-clock me-1 text-primary"></i>' + escapeHtml(dateDisplay) + '</td>'
               + '<td><div class="action-group">'
               + '<a href="' + f.url + '" target="_blank" class="btn-action btn-dl" title="Tải xuống"><i class="bi bi-download"></i></a>'
-              + '<button onclick="deleteOneFile(\'' + f.id + '\',this)" class="btn-action btn-del" title="Xóa file"><i class="bi bi-trash"></i></button>'
+              + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del" title="Xóa file"><i class="bi bi-trash"></i></button>'
               + '</div></td></tr>';
             ch += '<div class="file-card">'
-              + '<div class="file-card-name">' + iconHtml + '<span class="fname" title="' + f.name + '">' + f.name + '</span></div>'
-              + '<div class="file-card-meta"><span><i class="bi bi-hdd me-1"></i>' + f.size + '</span><span><i class="bi bi-clock me-1"></i>' + dateDisplay + '</span></div>'
+              + '<div class="file-card-name">' + iconHtml + '<span class="fname" title="' + safeName + '">' + safeName + '</span></div>'
+              + '<div class="file-card-meta"><span><i class="bi bi-hdd me-1"></i>' + escapeHtml(f.size) + '</span><span><i class="bi bi-clock me-1"></i>' + escapeHtml(dateDisplay) + '</span></div>'
               + '<div class="file-card-actions">'
               + '<a href="' + f.url + '" target="_blank" class="btn-action btn-dl"><i class="bi bi-download me-1"></i>Tải</a>'
-              + '<button onclick="deleteOneFile(\'' + f.id + '\',this)" class="btn-action btn-del"><i class="bi bi-trash me-1"></i>Xóa</button>'
+              + '<button onclick="deleteOneFile(\'' + safeId + '\',this)" class="btn-action btn-del"><i class="bi bi-trash me-1"></i>Xóa</button>'
               + '</div></div>';
           });
           tb.innerHTML = th;
@@ -1059,8 +1094,8 @@
         }
       } catch (err) {
         var errHtml = '<div class="alert alert-danger border-0 shadow-sm rounded-3 p-3 text-start m-2">' +
-          '<div class="fw-bold mb-1"><i class="bi bi-x-circle-fill me-1 text-danger"></i> Lỗi kết nối Google Drive</div>' +
-          '<div class="small">' + err.message + '</div>' +
+          '<div class="fw-bold mb-1"><i class="bi bi-x-circle-fill me-1 text-danger"></i> Lỗi kết nối Cloudflare R2</div>' +
+          '<div class="small">' + escapeHtml(err.message) + '</div>' +
           '</div>';
         tb.innerHTML = '<tr><td colspan="4">' + errHtml + '</td></tr>';
         cc.innerHTML = errHtml;
@@ -1083,7 +1118,7 @@
         };
         var response = await fetch(API_URL, {
           method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
         var res = await response.json();
