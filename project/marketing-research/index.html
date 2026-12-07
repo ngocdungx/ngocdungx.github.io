@@ -543,8 +543,8 @@
         </div>
 
         <div class="pt-2 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-between text-xs text-slate-500">
-          <span>Chu kỳ T5 – T10/2026</span>
-          <span class="font-medium text-slate-700 dark:text-slate-300">Đỉnh điểm tháng 10: 10 sự kiện lớn dồn dập</span>
+          <span id="timelineCycleLabel">Chu kỳ biến động theo dữ liệu thực tế</span>
+          <span id="timelinePeakLabel" class="font-medium text-slate-700 dark:text-slate-300">Cập nhật tự động từ Google Sheet</span>
         </div>
       </div>
 
@@ -1171,6 +1171,69 @@
 
     const GOOGLE_SHEET_ID = '1qgrD4aJsYw2Tp7tyiTi_NCicLdP0PtXmo-gBLrvKCaI';
 
+    let availableMonths = [
+      { key: 'Tháng 10', label: '10/2026', shortLabel: 'T10/2026', monthNum: 10, yearNum: 2026 }
+    ];
+    let userManuallySelectedMonth = false;
+
+    function parseMonthOrder(monthStr, row) {
+      const mMatch = String(monthStr || '').match(/(\d{1,2})(?:\s*\/\s*(\d{4}))?/);
+      const mNum = mMatch ? parseInt(mMatch[1], 10) : 0;
+      let yNum = mMatch && mMatch[2] ? parseInt(mMatch[2], 10) : 2026;
+      if (!mMatch?.[2] && row && row['Ngày cập nhật']) {
+        const yMatch = String(row['Ngày cập nhật']).match(/(20\d{2})/);
+        if (yMatch) yNum = parseInt(yMatch[1], 10);
+      }
+      return {
+        key: String(monthStr).trim(),
+        monthNum: mNum,
+        yearNum: yNum,
+        sortVal: yNum * 100 + mNum,
+        label: `${String(mNum).padStart(2, '0')}/${yNum}`,
+        shortLabel: `T${mNum}/${yNum}`
+      };
+    }
+
+    function syncAvailableMonthsFromData() {
+      const map = new Map();
+      allData.forEach(item => {
+        const raw = item['Tháng Báo Cáo'];
+        if (!raw) return;
+        const key = String(raw).trim();
+        if (!map.has(key)) {
+          map.set(key, parseMonthOrder(key, item));
+        }
+      });
+
+      if (map.size > 0) {
+        availableMonths = Array.from(map.values()).sort((a, b) => b.sortVal - a.sortVal);
+      }
+
+      const latest = availableMonths[0];
+      const oldest = availableMonths[availableMonths.length - 1];
+
+      // Nếu chưa bị người dùng chọn thủ công, tự động nhảy sang tháng mới nhất trong Sheet
+      if (!userManuallySelectedMonth && latest && activeMonth !== latest.key) {
+        activeMonth = latest.key;
+      }
+
+      // Cập nhật dropdown kỳ báo cáo động
+      const dropdown = document.getElementById('monthSelectDropdown');
+      if (dropdown && latest) {
+        const currentVal = dropdown.value;
+        const rangeLabel = oldest.key === latest.key ? latest.shortLabel : `${oldest.shortLabel} – ${latest.shortLabel}`;
+        dropdown.innerHTML = [
+          `<option value="OTHER_PLACEHOLDER">📅 Xem kỳ báo cáo khác</option>`,
+          `<option value="1Y">Toàn bộ dữ liệu (${rangeLabel})</option>`,
+          `<option value="6M">Tổng hợp 6 tháng gần nhất</option>`,
+          `<option value="3M">Tổng hợp 3 tháng gần nhất</option>`,
+          ...availableMonths.map(m => `<option value="${m.key}">Kỳ ${m.key}/${m.yearNum}</option>`)
+        ].join('');
+        const hasOpt = Array.from(dropdown.options).some(o => o.value === currentVal);
+        dropdown.value = hasOpt ? currentVal : 'OTHER_PLACEHOLDER';
+      }
+    }
+
     const RECENT_MONTHS = [
       { key: 'Tháng 10', label: '10/2026' },
       { key: 'Tháng 9', label: '09/2026' },
@@ -1442,6 +1505,7 @@
       const syncEl = document.getElementById('lastSyncStatus');
       if (syncEl) syncEl.textContent = `Đồng bộ lúc ${timeStr}`;
 
+      syncAvailableMonthsFromData();
       renderRecentMonthTabs();
       applyFilters();
     }
@@ -1483,7 +1547,10 @@
 
     /* ==================== FILTERING & STATE CONTROLLERS ==================== */
     function setFilterState(type, val) {
-      if (type === 'month') activeMonth = val;
+      if (type === 'month') {
+        activeMonth = val;
+        userManuallySelectedMonth = true;
+      }
       if (type === 'market') activeMarket = val;
       if (type === 'pillar') activePillar = val;
       if (type === 'risk') activeRisk = val;
@@ -1510,7 +1577,9 @@
     }
 
     function resetAllFilters() {
-      activeMonth = 'Tháng 10';
+      const latestKey = (availableMonths[0] && availableMonths[0].key) || 'Tháng 10';
+      userManuallySelectedMonth = false;
+      activeMonth = latestKey;
       activeMarket = 'ALL';
       activePillar = 'ALL';
       activeRisk = 'ALL';
@@ -1518,7 +1587,8 @@
       const searchInput = document.getElementById('searchInput');
       if (searchInput) searchInput.value = '';
 
-      setFilterState('month', 'Tháng 10');
+      setFilterState('month', latestKey);
+      userManuallySelectedMonth = false;
       setFilterState('market', 'ALL');
       setFilterState('pillar', 'ALL');
       setFilterState('risk', 'ALL');
@@ -1538,7 +1608,8 @@
       const container = document.getElementById('recentMonthTabs');
       if (!container) return;
 
-      container.innerHTML = RECENT_MONTHS.map(m => {
+      const tabsToRender = availableMonths.slice(0, 3);
+      container.innerHTML = tabsToRender.map(m => {
         const isActive = activeMonth === m.key;
         return `
           <button onclick="setFilterState('month', '${m.key}')" 
@@ -1556,8 +1627,9 @@
     function applyFilters() {
       const searchVal = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
       const resetBtn = document.getElementById('resetFilterBtn');
+      const latestKey = (availableMonths[0] && availableMonths[0].key) || 'Tháng 10';
 
-      const isFiltered = activeMonth !== 'Tháng 10' || activeMarket !== 'ALL' || activePillar !== 'ALL' || activeRisk !== 'ALL' || searchVal !== '';
+      const isFiltered = activeMonth !== latestKey || activeMarket !== 'ALL' || activePillar !== 'ALL' || activeRisk !== 'ALL' || searchVal !== '';
       if (resetBtn) resetBtn.classList.toggle('hidden', !isFiltered);
 
       renderRecentMonthTabs();
@@ -1567,10 +1639,10 @@
         if (activeMonth === '1Y') {
           // Keep all
         } else if (activeMonth === '6M') {
-          const valid6M = ['Tháng 10', 'Tháng 9', 'Tháng 8', 'Tháng 7', 'Tháng 6', 'Tháng 5'];
+          const valid6M = availableMonths.slice(0, 6).map(m => m.key);
           if (!valid6M.includes(item['Tháng Báo Cáo'])) return false;
         } else if (activeMonth === '3M') {
-          const valid3M = ['Tháng 10', 'Tháng 9', 'Tháng 8'];
+          const valid3M = availableMonths.slice(0, 3).map(m => m.key);
           if (!valid3M.includes(item['Tháng Báo Cáo'])) return false;
         } else if (activeMonth) {
           if (item['Tháng Báo Cáo'] !== activeMonth) return false;
@@ -1636,13 +1708,39 @@
       const container = document.getElementById('monthlyDigestBox');
       if (!container) return;
 
-      const meta = MONTH_METADATA[activeMonth] || {
-        title: `KỲ BÁO CÁO: ${activeMonth}`,
-        highlights: [
-          'Giám sát chặt chẽ hồ sơ xuất xứ nguồn gốc gỗ keo FSC phục vụ mùa đơn hàng mới.',
-          'Chủ động đàm phán điều khoản Incoterms FOB để giảm thiểu rủi ro biến động cước vận tải biển.'
-        ]
-      };
+      const latest = availableMonths[0];
+      const isLatest = latest && activeMonth === latest.key;
+      const monthObj = availableMonths.find(m => m.key === activeMonth);
+
+      let meta = MONTH_METADATA[activeMonth];
+      if (!meta || isLatest) {
+        const dynamicHighlights = [...filteredData]
+          .sort((a, b) => (Number(b['Điểm ưu tiên']) || 0) - (Number(a['Điểm ưu tiên']) || 0))
+          .slice(0, 4)
+          .map(d => {
+            const country = d['Quốc Gia Tác Động'] || d['Thị trường liên quan'] || 'Thị trường';
+            const content = d['Nội dụng biến động'] || d['Hành động đề xuất'] || '';
+            return `<strong>${country}:</strong> ${content}`;
+          });
+
+        if (meta && !isLatest) {
+          // Keep static metadata for older months
+        } else if (dynamicHighlights.length > 0) {
+          const labelStr = monthObj ? `${monthObj.key.toUpperCase()}/${monthObj.yearNum}` : activeMonth.toUpperCase();
+          meta = {
+            title: `KỲ BÁO CÁO ${labelStr}${isLatest ? ' (MỚI NHẤT)' : ''}`,
+            highlights: dynamicHighlights
+          };
+        } else {
+          meta = meta || {
+            title: `KỲ BÁO CÁO: ${activeMonth}`,
+            highlights: [
+              'Giám sát chặt chẽ hồ sơ xuất xứ nguồn gốc gỗ keo FSC phục vụ mùa đơn hàng mới.',
+              'Chủ động đàm phán điều khoản Incoterms FOB để giảm thiểu rủi ro biến động cước vận tải biển.'
+            ]
+          };
+        }
+      }
 
       container.innerHTML = `
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
@@ -2261,11 +2359,23 @@
       const textColor = isDark ? '#94a3b8' : '#64748b';
       const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)';
 
-      // Chuỗi thời gian 6 tháng thực tế thể hiện chu kỳ biến động thị trường tăng tốc vào Q4
-      const labels = ['T5/2026', 'T6/2026', 'T7/2026', 'T8/2026', 'T9/2026', 'T10/2026'];
-      const totalTrend = [5, 6, 7, 8, 8, allData.length || 10];
-      const oppTrend = [3, 4, 4, 5, 5, 6];
-      const riskTrend = [2, 2, 3, 3, 4, 4];
+      // Chuỗi thời gian động theo các tháng thực tế có trong Google Sheet
+      const chronologicalMonths = [...availableMonths].reverse();
+      const labels = chronologicalMonths.map(m => m.shortLabel);
+      const totalTrend = chronologicalMonths.map(m => allData.filter(d => d['Tháng Báo Cáo'] === m.key).length);
+      const oppTrend = chronologicalMonths.map(m => allData.filter(d => d['Tháng Báo Cáo'] === m.key && ((d['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') || d['Cơ hội cao'] == 1.0)).length);
+      const riskTrend = chronologicalMonths.map(m => allData.filter(d => d['Tháng Báo Cáo'] === m.key && ((d['Mức độ rủi rõ'] || '').toLowerCase().includes('cao') || d['Rủi ro cao'] == 1.0)).length);
+
+      const cycleEl = document.getElementById('timelineCycleLabel');
+      if (cycleEl && labels.length > 0) {
+        cycleEl.textContent = labels.length > 1 ? `Chu kỳ ${labels[0]} – ${labels[labels.length - 1]}` : `Kỳ ${labels[0]}`;
+      }
+      const peakEl = document.getElementById('timelinePeakLabel');
+      if (peakEl && labels.length > 0) {
+        const maxVal = Math.max(...totalTrend);
+        const maxIdx = totalTrend.indexOf(maxVal);
+        peakEl.textContent = `Cao điểm ${labels[maxIdx]}: ${maxVal} sự kiện biến động`;
+      }
 
       // Tạo gradient màu tinh tế cho Area fill
       const totalGrad = ctx.createLinearGradient(0, 0, 0, 260);
