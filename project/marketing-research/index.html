@@ -1227,7 +1227,7 @@
           `<option value="1Y">Toàn bộ dữ liệu (${rangeLabel})</option>`,
           `<option value="6M">Tổng hợp 6 tháng gần nhất</option>`,
           `<option value="3M">Tổng hợp 3 tháng gần nhất</option>`,
-          ...availableMonths.map(m => `<option value="${m.key}">Kỳ ${m.key}/${m.yearNum}</option>`)
+          ...availableMonths.slice(0, 6).map(m => `<option value="${m.key}">Kỳ ${m.key}/${m.yearNum}</option>`)
         ].join('');
         const hasOpt = Array.from(dropdown.options).some(o => o.value === currentVal);
         dropdown.value = hasOpt ? currentVal : 'OTHER_PLACEHOLDER';
