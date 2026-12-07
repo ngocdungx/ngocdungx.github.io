@@ -870,7 +870,7 @@
     "Hành động đề xuất": "Rà soát toàn bộ hồ sơ chứng từ xuất Mỹ, làm việc với luật sư thương mại để chuẩn bị kháng nghị; đàm phán điều khoản chia sẻ thuế với buyer.",
     "Bộ phận phụ trách": "Ban Giám Đốc / Kinh Doanh Quốc Tế",
     "Deadiline": "Hàng tháng",
-    "Link nguồn tin": "https://www.timbertradeportal.com/en/vietnam/42/timber-sector",
+    "Link nguồn tin": "https://congthuong.vn/nhung-nhom-hang-co-nguy-co-cao-bi-dieu-tra-phong-ve-thuong-mai-tai-hoa-ky-464789.html",
     "Điểm ưu tiên": 90,
     "Top thị trường": "Mỹ (US)",
     "Top Cơ hội cho VN": "Trung bình",
@@ -1167,7 +1167,9 @@
     let activeMarket = 'ALL';
     let activePillar = 'ALL';
     let activeRisk = 'ALL';
+    let activeOppOnly = false;
     let charts = {};
+    let lastDataSignature = '';
 
     const GOOGLE_SHEET_ID = '1qgrD4aJsYw2Tp7tyiTi_NCicLdP0PtXmo-gBLrvKCaI';
 
@@ -1227,7 +1229,10 @@
           `<option value="1Y">Toàn bộ dữ liệu (${rangeLabel})</option>`,
           `<option value="6M">Tổng hợp 6 tháng gần nhất</option>`,
           `<option value="3M">Tổng hợp 3 tháng gần nhất</option>`,
-          ...availableMonths.slice(0, 6).map(m => `<option value="${m.key}">Kỳ ${m.key}/${m.yearNum}</option>`)
+          ...availableMonths.slice(0, 6).map(m => {
+            const label = m.key.includes('/') ? `Kỳ ${m.key}` : `Kỳ ${m.key}/${m.yearNum}`;
+            return `<option value="${m.key}">${label}</option>`;
+          })
         ].join('');
         const hasOpt = Array.from(dropdown.options).some(o => o.value === currentVal);
         dropdown.value = hasOpt ? currentVal : 'OTHER_PLACEHOLDER';
@@ -1419,6 +1424,8 @@
       // Timeout 6 giây
       const timer = setTimeout(() => {
         timedOut = true;
+        delete window[callbackName];
+        if (script.parentNode) script.parentNode.removeChild(script);
         if (!allData || allData.length === 0) {
           fallbackLocalData();
         }
@@ -1434,8 +1441,16 @@
         try {
           const parsed = parseGviz(response);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            allData = parsed;
-            onDataLoaded();
+            const sig = JSON.stringify(parsed);
+            if (sig !== lastDataSignature) {
+              allData = parsed;
+              onDataLoaded();
+            } else {
+              const now = new Date();
+              const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+              const syncEl = document.getElementById('lastSyncStatus');
+              if (syncEl) syncEl.textContent = `Đồng bộ lúc ${timeStr}`;
+            }
           }
         } catch (e) {
           console.warn('Lỗi phân tích Google Sheet GViz:', e);
@@ -1500,6 +1515,9 @@
     }
 
     function onDataLoaded() {
+      lastDataSignature = JSON.stringify(allData.map(({ _uid, ...rest }) => rest));
+      allData = allData.map((item, idx) => ({ ...item, _uid: `row_${idx}` }));
+
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const syncEl = document.getElementById('lastSyncStatus');
@@ -1511,15 +1529,28 @@
     }
 
     /* ==================== SMART MATCHING HELPERS ==================== */
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isSafeHttpUrl(urlStr) {
+      return typeof urlStr === 'string' && /^https?:\/\/\S+$/i.test(urlStr.trim());
+    }
+
     function matchMarket(item, key) {
       if (key === 'ALL') return true;
       const t = `${item['Quốc Gia Tác Động'] || ''} ${item['Thị trường liên quan'] || ''} ${item['Top thị trường'] || ''}`.toLowerCase();
-      if (key === 'Mỹ') return t.includes('mỹ') || t.includes('hoa kỳ') || t.includes('us');
-      if (key === 'EU') return t.includes('eu') || t.includes('châu âu') || t.includes('đức') || t.includes('pháp') || t.includes('hà lan');
-      if (key === 'Úc') return t.includes('úc') || t.includes('australia');
+      if (key === 'Mỹ') return t.includes('mỹ') || t.includes('hoa kỳ') || /\b(us|usa)\b/i.test(t);
+      if (key === 'EU') return /\beu\b/i.test(t) || t.includes('châu âu') || t.includes('đức') || t.includes('pháp') || t.includes('hà lan');
+      if (key === 'Úc') return /\búc\b/i.test(t) || t.includes('australia');
       if (key === 'Việt Nam') return t.includes('việt nam') || t.includes('nội địa');
       if (key === 'Nhật') return t.includes('nhật') || t.includes('hàn');
-      if (key === 'Anh') return t.includes('anh') || t.includes('canada') || t.includes('uk');
+      if (key === 'Anh') return /\banh\b/i.test(t) || t.includes('canada') || /\buk\b/i.test(t);
       if (key === 'Trung Quốc') return t.includes('trung quốc') || t.includes('china');
       return t.includes(key.toLowerCase());
     }
@@ -1553,7 +1584,10 @@
       }
       if (type === 'market') activeMarket = val;
       if (type === 'pillar') activePillar = val;
-      if (type === 'risk') activeRisk = val;
+      if (type === 'risk') {
+        activeRisk = val;
+        activeOppOnly = false;
+      }
 
       const mSelect = document.getElementById('monthSelectDropdown');
       const mFilter = document.getElementById('marketFilter');
@@ -1583,6 +1617,7 @@
       activeMarket = 'ALL';
       activePillar = 'ALL';
       activeRisk = 'ALL';
+      activeOppOnly = false;
 
       const searchInput = document.getElementById('searchInput');
       if (searchInput) searchInput.value = '';
@@ -1596,11 +1631,9 @@
 
     function filterHighOpportunity() {
       activeRisk = 'ALL';
+      activeOppOnly = !activeOppOnly;
       const rFilter = document.getElementById('riskFilter');
       if (rFilter) rFilter.value = 'ALL';
-      
-      const searchInput = document.getElementById('searchInput');
-      if (searchInput) searchInput.value = 'FSC';
       applyFilters();
     }
 
@@ -1629,23 +1662,24 @@
       const resetBtn = document.getElementById('resetFilterBtn');
       const latestKey = (availableMonths[0] && availableMonths[0].key) || 'Tháng 10';
 
-      const isFiltered = activeMonth !== latestKey || activeMarket !== 'ALL' || activePillar !== 'ALL' || activeRisk !== 'ALL' || searchVal !== '';
+      const isFiltered = activeMonth !== latestKey || activeMarket !== 'ALL' || activePillar !== 'ALL' || activeRisk !== 'ALL' || activeOppOnly || searchVal !== '';
       if (resetBtn) resetBtn.classList.toggle('hidden', !isFiltered);
 
       renderRecentMonthTabs();
 
       filteredData = allData.filter(item => {
+        const itemMonth = String(item['Tháng Báo Cáo'] || '').trim();
         // Filter Month
         if (activeMonth === '1Y') {
           // Keep all
         } else if (activeMonth === '6M') {
           const valid6M = availableMonths.slice(0, 6).map(m => m.key);
-          if (!valid6M.includes(item['Tháng Báo Cáo'])) return false;
+          if (!valid6M.includes(itemMonth)) return false;
         } else if (activeMonth === '3M') {
           const valid3M = availableMonths.slice(0, 3).map(m => m.key);
-          if (!valid3M.includes(item['Tháng Báo Cáo'])) return false;
+          if (!valid3M.includes(itemMonth)) return false;
         } else if (activeMonth) {
-          if (item['Tháng Báo Cáo'] !== activeMonth) return false;
+          if (itemMonth !== activeMonth) return false;
         }
 
         // Filter Market
@@ -1657,9 +1691,19 @@
         // Filter Risk
         if (!matchRisk(item, activeRisk)) return false;
 
+        // Filter High Opportunity KPI click
+        if (activeOppOnly) {
+          const isHighOpp = (item['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') || item['Cơ hội cao'] == 1.0;
+          if (!isHighOpp) return false;
+        }
+
         // Filter Search Term
         if (searchVal) {
-          const haystack = Object.values(item).join(' ').toLowerCase();
+          const haystack = Object.entries(item)
+            .filter(([k]) => k !== '_uid')
+            .map(([, v]) => v)
+            .join(' ')
+            .toLowerCase();
           if (!haystack.includes(searchVal)) return false;
         }
 
@@ -1736,8 +1780,8 @@
           .sort((a, b) => (Number(b['Điểm ưu tiên']) || 0) - (Number(a['Điểm ưu tiên']) || 0))
           .slice(0, 4)
           .map(d => {
-            const country = d['Quốc Gia Tác Động'] || d['Thị trường liên quan'] || 'Thị trường';
-            const content = d['Nội dụng biến động'] || d['Hành động đề xuất'] || '';
+            const country = escHtml(d['Quốc Gia Tác Động'] || d['Thị trường liên quan'] || 'Thị trường');
+            const content = escHtml(d['Nội dụng biến động'] || d['Hành động đề xuất'] || '');
             return `<strong>${country}:</strong> ${content}`;
           });
 
@@ -1850,51 +1894,37 @@
       }
     }
 
-    /* Core Strategic Configuration Engine (Matches by STT, ID or Title) */
+    /* Core Strategic Configuration Engine (Dynamic data-driven coordinates & quadrants) */
     function getStrategicPointConfig(d, idx) {
-      const id = String(d.ID || '').trim();
-      const stt = parseInt(d.STT, 10) || (idx + 1);
-      const title = (d['Loại biến động'] || '').toLowerCase();
+      const riskVal = parseFloat(d['Điểm ưu tiên']);
+      const oppVal = parseFloat(d['Điểm ưu tiên cơ hội']);
+      const y = Number.isFinite(riskVal) ? riskVal : ((d['Mức độ rủi rõ'] || '').toLowerCase().includes('cao') ? 85 : 68);
+      const x = Number.isFinite(oppVal) ? oppVal : ((d['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') ? 88 : 70);
 
-      // Check item 10 first to avoid substring collision with 101
-      if (stt === 10 || id === '261010' || id.endsWith('1010') || id.endsWith('-010') || title.includes('trung quốc') || title.includes('c/o')) {
-        return { x: 83.0, y: 63.0, label: 'TQ Siết C/O', color: '#a855f7', quad: 'Góc III: Bứt Phá Doanh Số', quadKey: 'q3' };
-      }
-      if (stt === 1 || id === '26101' || id.endsWith('-001') || (title.includes('thuế') && title.includes('mỹ'))) {
-        return { x: 68.0, y: 92.0, label: 'Thuế DOC Mỹ', color: '#f97316', quad: 'Góc I: Phòng Vệ Khẩn', quadKey: 'q1' };
-      }
-      if (stt === 2 || id === '26102' || id.endsWith('-002') || title.includes('eudr')) {
-        return { x: 91.0, y: 91.0, label: 'Chuẩn EUDR', color: '#a855f7', quad: 'Góc II: Chiến Trường Lớn', quadKey: 'q2' };
-      }
-      if (stt === 3 || id === '26103' || id.endsWith('-003') || title.includes('biển đỏ') || title.includes('cước')) {
-        return { x: 74.0, y: 86.0, label: 'Cước Biển Đỏ', color: '#ef4444', quad: 'Góc I: Phòng Vệ Khẩn', quadKey: 'q1' };
-      }
-      if (stt === 4 || id === '26104' || id.endsWith('-004') || (title.includes('mỹ') && title.includes('lãi suất')) || title.includes('sức mua')) {
-        return { x: 93.0, y: 72.0, label: 'Sức Mua Mỹ', color: '#3b82f6', quad: 'Góc III: Bứt Phá Doanh Số', quadKey: 'q3' };
-      }
-      if (stt === 5 || id === '26105' || id.endsWith('-005') || title.includes('fed') || title.includes('tỷ giá')) {
-        return { x: 69.0, y: 69.0, label: 'Tỷ Giá Fed', color: '#3b82f6', quad: 'Góc IV: Giám Sát Định Kỳ', quadKey: 'q4' };
-      }
-      if (stt === 6 || id === '26106' || id.endsWith('-006') || title.includes('keo') || title.includes('fsc')) {
-        return { x: 86.0, y: 76.0, label: 'Gỗ Keo FSC', color: '#10b981', quad: 'Góc II: Chiến Trường Lớn', quadKey: 'q2' };
-      }
-      if (stt === 7 || id === '26107' || id.endsWith('-007') || title.includes('nhật') || title.includes('hàn')) {
-        return { x: 94.0, y: 65.0, label: 'Nhật & Hàn', color: '#a855f7', quad: 'Góc III: Bứt Phá Doanh Số', quadKey: 'q3' };
-      }
-      if (stt === 8 || id === '26108' || id.endsWith('-008') || title.includes('anh') || title.includes('canada')) {
-        return { x: 82.0, y: 71.0, label: 'Anh & Canada', color: '#a855f7', quad: 'Góc III: Bứt Phá Doanh Số', quadKey: 'q3' };
-      }
-      if (stt === 9 || id === '26109' || id.endsWith('-009') || title.includes('úc') || title.includes('australia')) {
-        return { x: 89.0, y: 61.0, label: 'Thị Trường Úc', color: '#3b82f6', quad: 'Góc III: Bứt Phá Doanh Số', quadKey: 'q3' };
+      let quad = 'Góc IV: Giám Sát Định Kỳ';
+      let quadKey = 'q4';
+      let color = '#6366f1';
+      if (y >= 78 && x < 78) {
+        quad = 'Góc I: Phòng Vệ Khẩn';
+        quadKey = 'q1';
+        color = '#ef4444';
+      } else if (y >= 78 && x >= 78) {
+        quad = 'Góc II: Chiến Trường Lớn';
+        quadKey = 'q2';
+        color = '#a855f7';
+      } else if (y < 78 && x >= 78) {
+        quad = 'Góc III: Bứt Phá Doanh Số';
+        quadKey = 'q3';
+        color = '#10b981';
       }
 
       return {
-        x: parseFloat(d['Điểm ưu tiên cơ hội']) || 75,
-        y: parseFloat(d['Điểm ưu tiên']) || 75,
-        label: stripEventCode(d['Loại biến động']).slice(0, 16) || `Sự kiện ${idx+1}`,
-        color: '#6366f1',
-        quad: 'Góc IV: Giám Sát Định Kỳ',
-        quadKey: 'q4'
+        x,
+        y,
+        label: stripEventCode(d['Loại biến động']).slice(0, 18) || `Sự kiện ${idx + 1}`,
+        color,
+        quad,
+        quadKey
       };
     }
 
@@ -1997,13 +2027,13 @@
             <div class="space-y-1.5 flex-1">
               ${list.length === 0 ? '<p class="text-[11px] text-slate-400 italic py-1">Không có sự kiện</p>' : ''}
               ${list.map(item => `
-                <div onclick="openDrawerById('${item.ID}')" class="p-2 rounded-lg bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition cursor-pointer flex items-center justify-between gap-2 shadow-2xs group">
+                <div onclick="openDrawerById('${escHtml(item._uid || item.ID)}')" class="p-2 rounded-lg bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition cursor-pointer flex items-center justify-between gap-2 shadow-2xs group">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 shrink-0">#${item.ID || ''}</span>
-                    <span class="font-bold text-xs text-slate-800 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${stripEventCode(item['Loại biến động'])}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 shrink-0">#${escHtml(item.ID || '')}</span>
+                    <span class="font-bold text-xs text-slate-800 dark:text-slate-100 truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${escHtml(stripEventCode(item['Loại biến động']))}</span>
                   </div>
                   <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium shrink-0 flex items-center gap-1">
-                    ${item['Top thị trường'] || item['Quốc Gia Tác Động'] || ''}
+                    ${escHtml(item['Top thị trường'] || item['Quốc Gia Tác Động'] || '')}
                     <i data-lucide="chevron-right" class="w-3 h-3 text-slate-400 group-hover:translate-x-0.5 transition"></i>
                   </span>
                 </div>
@@ -2398,9 +2428,9 @@
       // Chuỗi thời gian động theo các tháng thực tế có trong Google Sheet
       const chronologicalMonths = [...availableMonths].reverse();
       const labels = chronologicalMonths.map(m => m.shortLabel);
-      const totalTrend = chronologicalMonths.map(m => allData.filter(d => d['Tháng Báo Cáo'] === m.key).length);
-      const oppTrend = chronologicalMonths.map(m => allData.filter(d => d['Tháng Báo Cáo'] === m.key && ((d['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') || d['Cơ hội cao'] == 1.0)).length);
-      const riskTrend = chronologicalMonths.map(m => allData.filter(d => d['Tháng Báo Cáo'] === m.key && ((d['Mức độ rủi rõ'] || '').toLowerCase().includes('cao') || d['Rủi ro cao'] == 1.0)).length);
+      const totalTrend = chronologicalMonths.map(m => allData.filter(d => String(d['Tháng Báo Cáo'] || '').trim() === m.key).length);
+      const oppTrend = chronologicalMonths.map(m => allData.filter(d => String(d['Tháng Báo Cáo'] || '').trim() === m.key && ((d['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') || d['Cơ hội cao'] == 1.0)).length);
+      const riskTrend = chronologicalMonths.map(m => allData.filter(d => String(d['Tháng Báo Cáo'] || '').trim() === m.key && ((d['Mức độ rủi rõ'] || '').toLowerCase().includes('cao') || d['Rủi ro cao'] == 1.0)).length);
 
       const cycleEl = document.getElementById('timelineCycleLabel');
       if (cycleEl && labels.length > 0) {
@@ -2503,7 +2533,7 @@
             },
             y: {
               min: 0,
-              max: 12,
+              suggestedMax: 12,
               grid: { color: gridColor },
               ticks: { stepSize: 3, color: textColor, font: { family: 'JetBrains Mono', size: 10 } }
             }
@@ -2749,41 +2779,43 @@
       tbody.innerHTML = pageData.map(d => {
         const isHighRisk = (d['Mức độ rủi rõ'] || '').includes('Cao') || d['Rủi ro cao'] == 1.0;
         const isHighOpp = (d['Top Cơ hội cho VN'] || '').includes('Cao') || d['Cơ hội cao'] == 1.0;
+        const rowKey = escHtml(d._uid || d.ID || '');
+        const safeUrl = isSafeHttpUrl(d['Link nguồn tin']) ? escHtml(d['Link nguồn tin'].trim()) : '';
 
         return `
-          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 cursor-pointer transition" onclick="openDrawerById('${d.ID}')">
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 cursor-pointer transition" onclick="openDrawerById('${rowKey}')">
             <!-- Ngày cập nhật -->
             <td class="py-3 px-3.5 align-top">
-              <span class="font-bold text-xs text-slate-800 dark:text-slate-200 block">${d['Ngày cập nhật'] || ''}</span>
-              <span class="text-[11px] text-slate-400 font-mono">${d['Tháng Báo Cáo'] || ''}</span>
+              <span class="font-bold text-xs text-slate-800 dark:text-slate-200 block">${escHtml(d['Ngày cập nhật'] || '')}</span>
+              <span class="text-[11px] text-slate-400 font-mono">${escHtml(d['Tháng Báo Cáo'] || '')}</span>
             </td>
 
             <!-- Thị Trường & SP -->
             <td class="py-3 px-3.5 align-top">
-              <span class="font-bold text-xs text-slate-800 dark:text-slate-200 block">${d['Quốc Gia Tác Động'] || 'Toàn cầu'}</span>
-              <span class="text-[11px] text-slate-500">${d['Nhóm sản phẩm'] || 'Đồ gỗ'}</span>
+              <span class="font-bold text-xs text-slate-800 dark:text-slate-200 block">${escHtml(d['Quốc Gia Tác Động'] || 'Toàn cầu')}</span>
+              <span class="text-[11px] text-slate-500">${escHtml(d['Nhóm sản phẩm'] || 'Đồ gỗ')}</span>
             </td>
 
             <!-- Trụ Cột -->
             <td class="py-3 px-3.5 align-top">
               <span class="px-2 py-0.5 rounded text-[10px] font-bold inline-block bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                ${d['Nhóm biến động'] || 'Vĩ mô'}
+                ${escHtml(d['Nhóm biến động'] || 'Vĩ mô')}
               </span>
             </td>
 
             <!-- Diễn Biến Vĩ Mô -->
             <td class="py-3 px-3.5 align-top">
               <div class="flex items-start gap-1.5 mb-1">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/50 shrink-0">#${d.ID || ''}</span>
-                <h5 class="font-bold text-xs text-slate-900 dark:text-white leading-snug">${stripEventCode(d['Loại biến động'])}</h5>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/50 shrink-0">#${escHtml(d.ID || '')}</span>
+                <h5 class="font-bold text-xs text-slate-900 dark:text-white leading-snug">${escHtml(stripEventCode(d['Loại biến động']))}</h5>
               </div>
-              <p class="text-[11px] text-slate-500 line-clamp-2">${d['Nội dụng biến động'] || ''}</p>
-              ${d['Link nguồn tin'] && d['Link nguồn tin'].startsWith('http') ? `
+              <p class="text-[11px] text-slate-500 line-clamp-2">${escHtml(d['Nội dụng biến động'] || '')}</p>
+              ${safeUrl ? `
                 <div class="mt-2">
-                  <a href="${d['Link nguồn tin']}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-slate-200/80 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 transition shadow-2xs" title="Mở link kiểm chứng nguồn tin gốc">
+                  <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-slate-200/80 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 transition shadow-2xs" title="Mở link kiểm chứng nguồn tin gốc">
                     <i data-lucide="external-link" class="w-3 h-3 text-indigo-500"></i>
                     <span>Link kiểm chứng</span>
-                    <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono font-normal">(${getDomainFromUrl(d['Link nguồn tin'])})</span>
+                    <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono font-normal">(${escHtml(getDomainFromUrl(d['Link nguồn tin']))})</span>
                   </a>
                 </div>
               ` : ''}
@@ -2802,12 +2834,12 @@
 
             <!-- Khuyến Nghị Hành Động (SOP) -->
             <td class="py-3 px-3.5 align-top">
-              <p class="text-xs text-slate-800 dark:text-slate-200 font-medium line-clamp-2">${d['Hành động đề xuất'] || '--'}</p>
+              <p class="text-xs text-slate-800 dark:text-slate-200 font-medium line-clamp-2">${escHtml(d['Hành động đề xuất'] || '--')}</p>
             </td>
 
             <!-- Nút Chi Tiết -->
             <td class="py-3 px-3.5 align-top text-center">
-              <button onclick="event.stopPropagation(); openDrawerById('${d.ID}')" class="p-1.5 rounded-lg control-pill text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition" title="Xem chi tiết 360°">
+              <button onclick="event.stopPropagation(); openDrawerById('${rowKey}')" class="p-1.5 rounded-lg control-pill text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition" title="Xem chi tiết 360°">
                 <i data-lucide="chevron-right" class="w-4 h-4"></i>
               </button>
             </td>
@@ -2914,7 +2946,7 @@
 
     function openDrawerById(id) {
       const targetId = String(id).trim();
-      const item = allData.find(d => String(d.ID).trim() === targetId);
+      const item = allData.find(d => String(d._uid || '') === targetId) || allData.find(d => String(d.ID).trim() === targetId);
       if (item) openDrawer(item);
     }
 
@@ -2991,21 +3023,21 @@
       if (matches.length === 0) {
         resultsContainer.innerHTML = `
           <div class="p-6 text-center text-slate-400">
-            Không tìm thấy sự kiện nào khớp với từ khóa "<strong>${term}</strong>"
+            Không tìm thấy sự kiện nào khớp với từ khóa "<strong>${escHtml(term)}</strong>"
           </div>
         `;
         return;
       }
 
       resultsContainer.innerHTML = matches.map(d => `
-        <div onclick="selectOmnibarItem('${d.ID}')" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 cursor-pointer transition flex items-center justify-between gap-3">
+        <div onclick="selectOmnibarItem('${escHtml(d._uid || d.ID)}')" class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 cursor-pointer transition flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2 mb-0.5">
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">${d['Quốc Gia Tác Động'] || 'Toàn cầu'}</span>
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${d['Nhóm biến động'] || ''}</span>
-              <span class="text-[11px] text-slate-400 font-num">${d['Ngày cập nhật'] || d['Tháng Báo Cáo'] || ''}</span>
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">${escHtml(d['Quốc Gia Tác Động'] || 'Toàn cầu')}</span>
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escHtml(d['Nhóm biến động'] || '')}</span>
+              <span class="text-[11px] text-slate-400 font-num">${escHtml(d['Ngày cập nhật'] || d['Tháng Báo Cáo'] || '')}</span>
             </div>
-            <h5 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${stripEventCode(d['Loại biến động'])}</h5>
+            <h5 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">${escHtml(stripEventCode(d['Loại biến động']))}</h5>
           </div>
           <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
         </div>
