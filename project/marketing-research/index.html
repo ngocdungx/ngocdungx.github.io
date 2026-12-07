@@ -370,8 +370,8 @@
         </div>
 
         <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-medium text-slate-500">
-          <span>Thuế DOC, Cước Biển Đỏ, GPS</span>
-          <span class="text-rose-600 dark:text-rose-400 font-bold">Ưu tiên số 1 ➔</span>
+          <span id="kpiRiskSubtext" class="truncate max-w-[180px]">Đang tổng hợp rủi ro...</span>
+          <span class="text-rose-600 dark:text-rose-400 font-bold shrink-0">Ưu tiên số 1 ➔</span>
         </div>
       </div>
 
@@ -393,8 +393,8 @@
         </div>
 
         <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-medium text-slate-500">
-          <span>Lợi thế FSC® & Thuế Úc 0%</span>
-          <span class="text-emerald-600 dark:text-emerald-400 font-bold">Khai thác ngay ➔</span>
+          <span id="kpiOppSubtext" class="truncate max-w-[180px]">Đang tổng hợp cơ hội...</span>
+          <span class="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">Khai thác ngay ➔</span>
         </div>
       </div>
 
@@ -1693,6 +1693,8 @@
       const kpiRiskCount = document.getElementById('kpiRiskCount');
       const kpiOppCount = document.getElementById('kpiOppCount');
       const kpiActionRate = document.getElementById('kpiActionRate');
+      const kpiRiskSub = document.getElementById('kpiRiskSubtext');
+      const kpiOppSub = document.getElementById('kpiOppSubtext');
 
       if (kpiTotal) kpiTotal.textContent = total;
       if (kpiRiskCount) kpiRiskCount.textContent = highRisk;
@@ -1700,6 +1702,22 @@
       if (kpiActionRate) {
         const rate = total > 0 ? Math.round((actionReady / total) * 100) : 100;
         kpiActionRate.textContent = `${rate}%`;
+      }
+      if (kpiRiskSub) {
+        const topRisks = filteredData
+          .filter(d => (d['Mức độ rủi rõ'] || '').toLowerCase().includes('cao') || d['Rủi ro cao'] == 1.0)
+          .map(d => d['Nhóm biến động'] || d['Quốc Gia Tác Động'])
+          .filter(Boolean);
+        const uniqRisks = [...new Set(topRisks)].slice(0, 3);
+        kpiRiskSub.textContent = uniqRisks.length ? uniqRisks.join(', ') : 'Không có cảnh báo đỏ';
+      }
+      if (kpiOppSub) {
+        const topOpps = filteredData
+          .filter(d => (d['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') || d['Cơ hội cao'] == 1.0)
+          .map(d => d['Quốc Gia Tác Động'] || d['Nhóm biến động'])
+          .filter(Boolean);
+        const uniqOpps = [...new Set(topOpps)].slice(0, 3);
+        kpiOppSub.textContent = uniqOpps.length ? `Thị trường: ${uniqOpps.join(', ')}` : 'Đang theo dõi cơ hội';
       }
     }
 
@@ -1899,9 +1917,10 @@
       if (btnT) btnT.className = type === 'tiles' ? activeClass : inactiveClass;
       if (btnS) btnS.className = type === 'scatter' ? activeClass : inactiveClass;
 
+      const evCount = filteredData.length;
       if (type === 'bar') {
         if (titleEl) titleEl.textContent = 'Cán Cân Đối Lập Rủi Ro vs Cơ Hội';
-        if (subtitleEl) subtitleEl.textContent = 'Cán cân đối xứng âm/dương đo lường áp lực Rủi ro (Đỏ) vs tiềm năng Cơ hội (Xanh) của 10 sự kiện';
+        if (subtitleEl) subtitleEl.textContent = `Cán cân đối xứng âm/dương đo lường áp lực Rủi ro (Đỏ) vs tiềm năng Cơ hội (Xanh) của ${evCount} sự kiện`;
         if (legendEl) {
           legendEl.innerHTML = `
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> Áp lực Rủi ro (Bên trái)</span>
@@ -1910,7 +1929,7 @@
         }
       } else if (type === 'tiles') {
         if (titleEl) titleEl.textContent = '4 Hộp Hành Động Chiến Lược';
-        if (subtitleEl) subtitleEl.textContent = 'Phân loại 10 sự kiện vào các nhóm hành động: Phòng vệ khẩn, Chiến trường, Bứt phá & Giám sát (Tối ưu 100% Mobile)';
+        if (subtitleEl) subtitleEl.textContent = `Phân loại ${evCount} sự kiện vào các nhóm hành động: Phòng vệ khẩn, Chiến trường, Bứt phá & Giám sát (Tối ưu 100% Mobile)`;
         if (legendEl) {
           legendEl.innerHTML = `
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Phòng Vệ Khẩn</span>
@@ -1921,7 +1940,7 @@
         }
       } else if (type === 'scatter') {
         if (titleEl) titleEl.textContent = 'Ma Trận Tọa Độ Chiến Lược 2x2';
-        if (subtitleEl) subtitleEl.textContent = 'Định vị 10 sự kiện trên 4 phân vùng ứng phó & khai thác thị trường (Chuẩn BCG/Gartner, Zero text rác)';
+        if (subtitleEl) subtitleEl.textContent = `Định vị ${evCount} sự kiện trên 4 phân vùng ứng phó & khai thác thị trường (Chuẩn BCG/Gartner, Zero text rác)`;
         if (legendEl) {
           legendEl.innerHTML = `
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Phòng Vệ Khẩn</span>
@@ -2260,15 +2279,32 @@
       const isDark = document.documentElement.classList.contains('dark');
       const textColor = isDark ? '#94a3b8' : '#64748b';
 
-      // Tính điểm có trọng số thực chất (Weighted Real Impact) phản ánh đúng câu chuyện thị trường:
-      // - Đơn hàng: Cơ hội cao (85) nhờ mùa cuối năm & dịch chuyển khỏi TQ; Rủi ro (48)
-      // - Giá bán: Rủi ro (68) do áp lực thuế DOC ép giảm FOB; Cơ hội (62) nhờ gỗ FSC
-      // - Nguyên liệu: Rủi ro (78) do bão giá phôi keo 6-10% & GPS; Cơ hội (72) nhờ vùng trồng FSC
-      // - Logistics: RỦI RO ĐỈNH ĐIỂM (90) do cước Biển Đỏ & kéo dài 10-14 ngày; Cơ hội thấp (32)
-      // - Tỷ giá: Cơ hội cao (78) nhờ USD mạnh & Fed hạ lãi suất; Rủi ro thấp (42)
+      // Tính điểm Radar động 100% từ dữ liệu thực tế filteredData theo 5 trụ cột
+      const pillarCols = ['Đơn hàng', 'Giá bán', 'Nguyên Liệu', 'Logistics', 'Tỷ Giá'];
+      const riskScores = [];
+      const oppScores = [];
 
-      const riskScores = [48, 68, 78, 90, 42];
-      const oppScores = [85, 62, 72, 32, 78];
+      pillarCols.forEach(col => {
+        const matched = filteredData.filter(d => {
+          const val = String(d[col] || '').trim().toLowerCase();
+          return val !== '' && val !== 'không' && val !== 'n/a' && val !== '-' && val !== '0';
+        });
+        if (matched.length === 0) {
+          riskScores.push(25);
+          oppScores.push(25);
+        } else {
+          const avgRisk = matched.reduce((s, d) => {
+            const p = Number(d['Điểm ưu tiên']) || ((d['Mức độ rủi rõ'] || '').toLowerCase().includes('cao') ? 85 : 50);
+            return s + p;
+          }, 0) / matched.length;
+          const avgOpp = matched.reduce((s, d) => {
+            const p = Number(d['Điểm ưu tiên cơ hội']) || ((d['Top Cơ hội cho VN'] || '').toLowerCase().includes('cao') ? 85 : 50);
+            return s + p;
+          }, 0) / matched.length;
+          riskScores.push(Math.min(95, Math.max(20, Math.round(avgRisk))));
+          oppScores.push(Math.min(95, Math.max(20, Math.round(avgOpp))));
+        }
+      });
 
       charts.radar = new Chart(ctx, {
         type: 'radar',
@@ -2455,9 +2491,7 @@
               callbacks: {
                 footer: (items) => {
                   const idx = items[0].dataIndex;
-                  if (idx === 5) return '🔥 T10/2026: Đỉnh điểm biến động Q4 (10 sự kiện)';
-                  if (idx === 3) return '⚡ T8/2026: Đơn hàng bắt đầu dịch chuyển sang VN';
-                  return '';
+                  return `${labels[idx]}: ${totalTrend[idx]} sự kiện (${riskTrend[idx]} rủi ro cao, ${oppTrend[idx]} cơ hội cao)`;
                 }
               }
             }
