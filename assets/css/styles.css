@@ -1441,11 +1441,11 @@ body.dark-theme .pagination-status {
 /*==================== DONATE & BANKING SECTION (MERGED BANK+QR & BIG MOMO) ====================*/
 .donate-grid {
     display: grid;
-    grid-template-columns: minmax(0, 460px) minmax(0, 410px);
+    grid-template-columns: repeat(2, minmax(0, 460px));
     gap: 1.5rem;
     align-items: stretch;
     justify-content: center;
-    max-width: 900px;
+    max-width: 960px;
     margin: 0 auto;
 }
 
