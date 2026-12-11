@@ -42,15 +42,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
         rel="stylesheet" />
 
     <!-- Unicons -->
     <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css" />
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="../assets/css/styles.css?v=6.3" />
-    <link rel="stylesheet" href="../assets/css/resources.css?v=1.6" />
+    <link rel="stylesheet" href="../assets/css/styles.css?v=6.4" />
+    <link rel="stylesheet" href="../assets/css/resources.css?v=1.7" />
 </head>
 
 <body>
@@ -313,33 +313,39 @@
 
     <!-- Theme & Nav Helper Scripts -->
     <script>
-        // Synchronize Theme
+        // Synchronize Theme (Default: Light Ice-Slate matching aimpact.now; Dark: Midnight Navy)
         (function () {
             const savedTheme = localStorage.getItem('ngocdung_theme');
-            const systemPrefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
             const themeBtn = document.getElementById('theme-toggle');
             const themeIcon = themeBtn ? themeBtn.querySelector('i') : null;
+            const header = document.getElementById('header');
 
-            function applyTheme(isLight) {
-                if (isLight) {
-                    document.body.classList.add('light-theme');
-                    if (themeIcon) themeIcon.className = 'uil uil-moon';
-                } else {
-                    document.body.classList.remove('light-theme');
+            function applyTheme(isDark) {
+                if (isDark) {
+                    document.body.classList.add('dark-theme');
                     if (themeIcon) themeIcon.className = 'uil uil-sun';
+                } else {
+                    document.body.classList.remove('dark-theme');
+                    if (themeIcon) themeIcon.className = 'uil uil-moon';
                 }
             }
 
-            const initialLight = savedTheme === 'light' || (!savedTheme && systemPrefersLight);
-            applyTheme(initialLight);
+            applyTheme(savedTheme === 'dark');
 
             if (themeBtn) {
                 themeBtn.addEventListener('click', () => {
-                    const isLight = document.body.classList.toggle('light-theme');
-                    localStorage.setItem('ngocdung_theme', isLight ? 'light' : 'dark');
-                    applyTheme(isLight);
+                    const isDark = document.body.classList.toggle('dark-theme');
+                    localStorage.setItem('ngocdung_theme', isDark ? 'dark' : 'light');
+                    applyTheme(isDark);
                 });
             }
+
+            // Header scroll blur state
+            function syncHeaderScroll() {
+                if (header) header.classList.toggle('scrolled', window.scrollY > 12);
+            }
+            window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+            syncHeaderScroll();
 
             // Mobile Menu
             const navToggle = document.getElementById('nav-toggle');

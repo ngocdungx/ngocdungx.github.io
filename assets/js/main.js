@@ -13,38 +13,33 @@ document.addEventListener('DOMContentLoaded', () => {
     initServiceWorker();
 });
 
-/*==================== THEME TOGGLE (DARK / LIGHT) ====================*/
+/*==================== THEME TOGGLE (ICE-SLATE LIGHT DEFAULT / MIDNIGHT NAVY DARK) ====================*/
 function initThemeToggle() {
     const themeBtn = document.getElementById('theme-toggle');
     if (!themeBtn) return;
 
     const themeIcon = themeBtn.querySelector('i');
     const savedTheme = localStorage.getItem('ngocdung_theme');
-    const systemPrefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
 
-    // Apply saved or system theme
-    if (savedTheme === 'light' || (!savedTheme && systemPrefersLight)) {
-        document.body.classList.add('light-theme');
-        updateThemeIcon(true);
-    } else {
-        document.body.classList.remove('light-theme');
-        updateThemeIcon(false);
-    }
+    // Default to Light Ice-Slate (aimpact.now aesthetic) unless user explicitly chose 'dark'
+    const isInitiallyDark = savedTheme === 'dark';
+    document.body.classList.toggle('dark-theme', isInitiallyDark);
+    updateThemeIcon(isInitiallyDark);
 
     themeBtn.addEventListener('click', () => {
-        const isLight = document.body.classList.toggle('light-theme');
-        localStorage.setItem('ngocdung_theme', isLight ? 'light' : 'dark');
-        updateThemeIcon(isLight);
+        const isDark = document.body.classList.toggle('dark-theme');
+        localStorage.setItem('ngocdung_theme', isDark ? 'dark' : 'light');
+        updateThemeIcon(isDark);
     });
 
-    function updateThemeIcon(isLight) {
+    function updateThemeIcon(isDark) {
         if (!themeIcon) return;
-        if (isLight) {
-            themeIcon.className = 'uil uil-moon';
-            themeBtn.setAttribute('title', 'Chuyển sang Giao diện Tối');
-        } else {
+        if (isDark) {
             themeIcon.className = 'uil uil-sun';
             themeBtn.setAttribute('title', 'Chuyển sang Giao diện Sáng');
+        } else {
+            themeIcon.className = 'uil uil-moon';
+            themeBtn.setAttribute('title', 'Chuyển sang Giao diện Tối');
         }
     }
 }
@@ -134,6 +129,11 @@ function initScrollEvents() {
             }
         }
 
+        // Sticky Header glass effect on scroll (aimpact.now .top.scrolled)
+        if (header) {
+            header.classList.toggle('scrolled', scrollY > 12);
+        }
+
         // Show/Hide Scroll to top button
         if (scrollUpBtn) {
             if (scrollY >= 400) {
@@ -145,6 +145,8 @@ function initScrollEvents() {
 
         isTicking = false;
     }
+
+    onScroll();
 
     window.addEventListener('scroll', () => {
         if (!isTicking) {
