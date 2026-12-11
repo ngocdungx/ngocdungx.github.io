@@ -1,15 +1,16 @@
 const CACHE_PREFIX = 'ngocdung-portfolio-';
-const CACHE_NAME = `${CACHE_PREFIX}v28`;
+const CACHE_NAME = `${CACHE_PREFIX}v29`;
 const STATIC_ASSETS = [
   '/',
   '/index.html',
-  '/assets/css/styles.css?v=6.4',
+  '/assets/css/styles.css?v=6.5',
   '/assets/css/resources.css?v=1.7',
   '/assets/js/main.js?v=4.4',
   '/tai-nguyen/',
   '/assets/js/resources.js?v=1.5',
   '/assets/data/resources.json',
   '/assets/img/tnd.jpg',
+  '/assets/img/favicons/apple-touch-icon.png',
   '/assets/photos/c1-thumb.webp',
   '/assets/photos/c2-thumb.webp',
   '/assets/photos/c3-thumb.webp',
