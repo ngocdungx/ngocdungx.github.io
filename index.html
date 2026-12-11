@@ -60,9 +60,10 @@
     <link rel="icon" type="image/x-icon" href="assets/img/favicons/favicon.ico" />
     <meta name="theme-color" content="#F2F5FA" />
     <meta name="apple-mobile-web-app-status-bar" content="#F2F5FA" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <!--==================== UNICONS & FONTS (aimpact.now stack) ====================-->
-    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@iconscout/unicons@4.0.8/css/line.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet"
@@ -70,7 +71,7 @@
 
     <!--==================== MAIN CSS ====================-->
     <link rel="stylesheet" href="assets/css/styles.css?v=6.6" />
-    <link rel="stylesheet" href="assets/css/resources.css?v=1.7" />
+    <link rel="stylesheet" href="assets/css/resources.css?v=1.8" />
 
     <!-- Global site tag (gtag.js) - Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-44V9QEHL9J"></script>
@@ -83,6 +84,7 @@
 </head>
 
 <body>
+    <script>if (localStorage.getItem('ngocdung_theme') === 'dark') document.body.classList.add('dark-theme');</script>
     <!--==================== FLOATING NAVBAR ====================-->
     <header class="header" id="header">
         <nav class="nav">
@@ -124,7 +126,7 @@
             </div>
 
             <div class="nav__actions">
-                <button class="theme-toggle-btn" id="theme-toggle" title="Chuyển chế độ Sáng/Tối"
+                <button type="button" class="theme-toggle-btn" id="theme-toggle" title="Chuyển chế độ Sáng/Tối"
                     aria-label="Toggle theme">
                     <i class="uil uil-sun"></i>
                 </button>
@@ -203,7 +205,8 @@
 
                     <div class="avatar-portal">
                         <div class="avatar-portal-inner">
-                            <img src="assets/img/tnd.jpg" alt="Tạ Ngọc Dũng Avatar" loading="eager" />
+                            <img src="assets/img/tnd.webp" alt="Tạ Ngọc Dũng Avatar" width="847" height="1264"
+                                loading="eager" fetchpriority="high" />
                         </div>
 
                         <!-- Floating Micro-Badges -->
@@ -341,10 +344,10 @@
                 <!-- Filter & Search Toolbar (Bỏ tab Tất cả, chia danh mục rõ ràng) -->
                 <div class="project-toolbar">
                     <div class="project-filters">
-                        <button class="filter-btn active" data-filter="tool"><i class="uil uil-wrench"></i> Tiện
+                        <button type="button" class="filter-btn active" data-filter="tool"><i class="uil uil-wrench"></i> Tiện
                             ích</button>
-                        <button class="filter-btn" data-filter="game"><i class="uil uil-play"></i> Trò chơi</button>
-                        <button class="filter-btn" data-filter="guide"><i class="uil uil-palette"></i> Hiệu ứng & Nghệ
+                        <button type="button" class="filter-btn" data-filter="game"><i class="uil uil-play"></i> Trò chơi</button>
+                        <button type="button" class="filter-btn" data-filter="guide"><i class="uil uil-palette"></i> Hiệu ứng & Nghệ
                             thuật</button>
                     </div>
 
@@ -737,11 +740,11 @@
 
                 <!-- Project Pagination Controls -->
                 <div class="project-pagination" id="project-pagination" style="display: none;">
-                    <button class="pagination-btn pagination-prev" id="pagination-prev" aria-label="Trang trước">
+                    <button type="button" class="pagination-btn pagination-prev" id="pagination-prev" aria-label="Trang trước">
                         <i class="uil uil-angle-left"></i> Trang trước
                     </button>
                     <div class="pagination-pages" id="pagination-pages"></div>
-                    <button class="pagination-btn pagination-next" id="pagination-next" aria-label="Trang sau">
+                    <button type="button" class="pagination-btn pagination-next" id="pagination-next" aria-label="Trang sau">
                         Trang sau <i class="uil uil-angle-right"></i>
                     </button>
                     <div class="pagination-status" id="pagination-status"></div>
@@ -972,7 +975,7 @@
                                 <div class="bank-card__label">Số tài khoản ngân hàng</div>
                                 <div class="bank-card__number">
                                     <span>9969080811</span>
-                                    <button class="copy-badge-btn" onclick="copyBankNumber('9969080811')"
+                                    <button type="button" class="copy-badge-btn" data-copy="9969080811"
                                         title="Nhấn để sao chép STK">
                                         <i class="uil uil-copy"></i> Copy
                                     </button>
@@ -1023,7 +1026,7 @@
                                 <div class="momo-label">Số điện thoại / ID MoMo</div>
                                 <div class="momo-number-row">
                                     <span class="momo-number">0969 080 811</span>
-                                    <button class="copy-badge-btn momo-copy-btn" onclick="copyBankNumber('0969080811')"
+                                    <button type="button" class="copy-badge-btn momo-copy-btn" data-copy="0969080811"
                                         title="Sao chép SĐT MoMo">
                                         <i class="uil uil-copy"></i> Copy
                                     </button>
@@ -1054,10 +1057,10 @@
                 </div>
 
                 <div class="qualification__tabs">
-                    <button class="tab-btn active" data-tab="#tab-education">
+                    <button type="button" class="tab-btn active" data-tab="#tab-education">
                         <i class="uil uil-graduation-cap"></i> Học vấn (Education)
                     </button>
-                    <button class="tab-btn" data-tab="#tab-work">
+                    <button type="button" class="tab-btn" data-tab="#tab-work">
                         <i class="uil uil-briefcase-alt"></i> Kinh nghiệm (Experience)
                     </button>
                 </div>
@@ -1148,7 +1151,7 @@
                     <!-- Cert 1 -->
                     <button type="button" class="cert-card">
                         <span class="cert-img-wrap">
-                            <img src="assets/photos/c1-thumb.webp" data-full-src="assets/photos/c1.png"
+                            <img src="assets/photos/c1-thumb.webp" data-full-src="assets/photos/c1.webp"
                                 alt="Fundamentals of Reinforcement Learning" width="800" height="327" loading="lazy"
                                 decoding="async" />
                             <span class="cert-overlay">
@@ -1164,7 +1167,7 @@
                     <!-- Cert 2 -->
                     <button type="button" class="cert-card">
                         <span class="cert-img-wrap">
-                            <img src="assets/photos/c2-thumb.webp" data-full-src="assets/photos/c2.png"
+                            <img src="assets/photos/c2-thumb.webp" data-full-src="assets/photos/c2.webp"
                                 alt="Sample-based Learning Methods" width="800" height="327" loading="lazy"
                                 decoding="async" />
                             <span class="cert-overlay">
@@ -1180,7 +1183,7 @@
                     <!-- Cert 3 -->
                     <button type="button" class="cert-card">
                         <span class="cert-img-wrap">
-                            <img src="assets/photos/c3-thumb.webp" data-full-src="assets/photos/c3.png"
+                            <img src="assets/photos/c3-thumb.webp" data-full-src="assets/photos/c3.webp"
                                 alt="Improving Deep Neural Networks" width="800" height="327" loading="lazy"
                                 decoding="async" />
                             <span class="cert-overlay">
@@ -1274,7 +1277,7 @@
         <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Đóng"><i
                 class="uil uil-times"></i></button>
         <div class="lightbox-content">
-            <img src="" alt="Chứng chỉ lớn" id="lightbox-img" />
+            <img alt="Chứng chỉ lớn" id="lightbox-img" />
             <div class="lightbox-caption" id="lightbox-caption"></div>
         </div>
     </div>
@@ -1282,7 +1285,7 @@
     <!--==================== FOOTER ====================-->
     <footer class="footer">
         <div class="container footer__container">
-            <h2 class="footer__brand">Ngọc Dũng<span>.</span></h2>
+            <h2 class="footer__brand">Tạ Ngọc Dũng</h2>
             <p class="footer__desc">Đột phá cùng Công nghệ IT, Trí tuệ nhân tạo (AI) và Chiến lược Marketing</p>
 
             <div class="footer__socials">
@@ -1323,7 +1326,7 @@
     </a>
 
     <!--==================== SCRIPTS ====================-->
-    <script src="assets/js/main.js?v=4.4"></script>
+    <script src="assets/js/main.js?v=4.5"></script>
 </body>
 
 </html>

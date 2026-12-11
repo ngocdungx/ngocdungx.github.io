@@ -1,11 +1,11 @@
 {
-  "name": "Ngọc Dũng - Personal Portfolio",
-  "short_name": "Ngọc Dũng",
+  "name": "Tạ Ngọc Dũng - Personal Portfolio",
+  "short_name": "Tạ Ngọc Dũng",
   "description": "Website cá nhân và bộ sưu tập Mini Apps của Tạ Ngọc Dũng",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#6366f1",
+  "background_color": "#F6F8FC",
+  "theme_color": "#0055FF",
   "icons": [
     {
       "src": "assets/img/PwaImages/ios/192.png",

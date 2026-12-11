@@ -681,6 +681,20 @@ body.dark-theme .res-download-gate {
     line-height: 1.75;
 }
 
+.res-case-study {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-left: 3px solid var(--primary);
+    padding: 1.25rem;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    color: var(--text-main);
+}
+
+body.dark-theme .res-case-study {
+    background: rgba(255, 255, 255, 0.04);
+    border-left-color: var(--ice);
+}
+
 .res-bullet-list {
     list-style: none;
     padding: 0;

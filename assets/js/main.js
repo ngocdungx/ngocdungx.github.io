@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initQualificationTabs();
     initProjectToolbar();
     initCertLightbox();
+    initCopyButtons();
     initServiceWorker();
 });
 
@@ -283,6 +284,7 @@ function initProjectToolbar() {
             paginationPages.innerHTML = '';
             for (let i = 1; i <= totalPages; i++) {
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = `page-num ${i === currentPage ? 'active' : ''}`;
                 btn.textContent = i;
                 btn.setAttribute('aria-label', `Trang ${i}`);
@@ -339,6 +341,14 @@ function initProjectToolbar() {
 }
 
 /*==================== COPY BANK NUMBER TOAST ====================*/
+function initCopyButtons() {
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            window.copyBankNumber(btn.getAttribute('data-copy'));
+        });
+    });
+}
+
 window.copyBankNumber = function(accountNumber) {
     if (!accountNumber) return;
 

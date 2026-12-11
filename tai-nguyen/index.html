@@ -32,11 +32,15 @@
         content="Kho tài nguyên AI Agent, workflow n8n tự động hóa, tập lệnh DevOps và chiến lược Marketing thực chiến." />
     <meta name="twitter:image" content="https://ngocdungx.github.io/assets/img/og-cover.png" />
 
-    <!-- Favicons & Icons -->
+    <!-- Favicons, PWA & Security -->
+    <link rel="manifest" href="../manifest.json" />
     <link rel="icon" type="image/x-icon" href="../favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/favicons/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="../assets/img/favicons/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F2F5FA" />
+    <meta name="apple-mobile-web-app-status-bar" content="#F2F5FA" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,11 +50,11 @@
         rel="stylesheet" />
 
     <!-- Unicons -->
-    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@iconscout/unicons@4.0.8/css/line.css" />
 
     <!-- Stylesheets -->
     <link rel="stylesheet" href="../assets/css/styles.css?v=6.6" />
-    <link rel="stylesheet" href="../assets/css/resources.css?v=1.7" />
+    <link rel="stylesheet" href="../assets/css/resources.css?v=1.8" />
 </head>
 
 <body>
@@ -95,7 +99,7 @@
             </div>
 
             <div class="nav__actions">
-                <button class="theme-toggle-btn" id="theme-toggle" title="Chuyển chế độ Sáng/Tối"
+                <button type="button" class="theme-toggle-btn" id="theme-toggle" title="Chuyển chế độ Sáng/Tối"
                     aria-label="Toggle theme">
                     <i class="uil uil-sun"></i>
                 </button>
@@ -211,7 +215,7 @@
     </main>
 
     <!--==================== VIP LEAD MODAL ====================-->
-    <div class="vip-modal-overlay" id="vip-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="vip-modal-overlay" id="vip-modal" role="dialog" aria-modal="true" aria-hidden="true" inert>
         <div class="vip-modal">
             <button type="button" class="vip-modal-close" id="vip-modal-close" aria-label="Đóng cửa sổ">&times;</button>
 
@@ -280,7 +284,7 @@
     <!--==================== FOOTER ====================-->
     <footer class="footer">
         <div class="container footer__container">
-            <h2 class="footer__brand">Ngọc Dũng<span>.</span></h2>
+            <h2 class="footer__brand">Tạ Ngọc Dũng</h2>
             <p class="footer__desc">Đột phá cùng Công nghệ IT, Trí tuệ nhân tạo (AI) và Chiến lược Marketing</p>
 
             <div class="footer__socials">
@@ -351,13 +355,35 @@
             const navToggle = document.getElementById('nav-toggle');
             const navMenu = document.getElementById('nav-menu');
             if (navToggle && navMenu) {
-                navToggle.addEventListener('click', () => {
-                    navMenu.classList.toggle('show-menu');
+                function setMenuOpen(open) {
+                    navMenu.classList.toggle('show-menu', open);
+                    navToggle.setAttribute('aria-expanded', String(open));
+                    navToggle.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+                    const icon = navToggle.querySelector('i');
+                    if (icon) icon.className = open ? 'uil uil-times' : 'uil uil-apps';
+                }
+                navToggle.addEventListener('click', () => setMenuOpen(!navMenu.classList.contains('show-menu')));
+                document.addEventListener('click', (e) => {
+                    if (!navMenu.contains(e.target) && !navToggle.contains(e.target) && navMenu.classList.contains('show-menu')) {
+                        setMenuOpen(false);
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && navMenu.classList.contains('show-menu')) {
+                        setMenuOpen(false);
+                        navToggle.focus();
+                    }
+                });
+            }
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/serviceWorker.js').catch(() => {});
                 });
             }
         })();
     </script>
-    <script src="../assets/js/resources.js?v=1.5"></script>
+    <script src="../assets/js/resources.js?v=1.6"></script>
 </body>
 
 </html>

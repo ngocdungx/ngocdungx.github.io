@@ -126,21 +126,24 @@
                 ? `<span class="res-badge badge-vip"><i class="uil uil-shield-check"></i> VIP</span>`
                 : `<span class="res-badge badge-public"><i class="uil uil-check-circle"></i> MIỄN PHÍ</span>`;
 
-            const tagsHtml = (item.tags || []).map(t => `<span class="res-tag-chip">#${t}</span>`).join('');
+            const safeId = escapeHtml(item.id);
+            const safeSlug = escapeHtml(item.slug);
+            const safeHref = safeUrl(item.downloadUrl);
+            const tagsHtml = (item.tags || []).map(t => `<span class="res-tag-chip">#${escapeHtml(t)}</span>`).join('');
 
             const actionBtn = isVip
-                ? `<button type="button" class="btn-dl-vip" onclick="window.ResourcesApp.openVipModal('${item.id}')">
+                ? `<button type="button" class="btn-dl-vip" onclick="window.ResourcesApp.openVipModal('${safeId}')">
                      Nhận VIP ↗
                    </button>`
-                : `<a href="${item.downloadUrl || '#'}" target="_blank" rel="noopener noreferrer" class="btn-dl-direct">
+                : `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="btn-dl-direct">
                      Tải ngay <i class="uil uil-arrow-down"></i>
                    </a>`;
 
             return `
-                <article class="res-card" data-cat="${item.category}">
+                <article class="res-card" data-cat="${escapeHtml(item.category)}">
                     <div class="res-card-meta">
                         <div class="res-card-badges">
-                            <span class="res-letter-block">[${item.typeCode || 'AI'}]</span>
+                            <span class="res-letter-block">[${escapeHtml(item.typeCode || 'AI')}]</span>
                             ${accessBadge}
                         </div>
                         <div class="res-card-action">
@@ -149,11 +152,11 @@
                     </div>
 
                     <h3 class="res-card-title">
-                        <a href="#${item.slug}" onclick="window.ResourcesApp.navigateTo('${item.slug}', event)">
-                            ${item.title}
+                        <a href="#${safeSlug}" onclick="window.ResourcesApp.navigateTo('${safeSlug}', event)">
+                            ${escapeHtml(item.title)}
                         </a>
                     </h3>
-                    <p class="res-card-desc">${item.description}</p>
+                    <p class="res-card-desc">${escapeHtml(item.description)}</p>
                     
                     <div class="res-card-tags">
                         ${tagsHtml}
@@ -172,16 +175,20 @@
             ? `<span class="res-badge badge-vip"><i class="uil uil-shield-check"></i> VIP</span>`
             : `<span class="res-badge badge-public"><i class="uil uil-check-circle"></i> MIỄN PHÍ</span>`;
 
-        const tagsHtml = (item.tags || []).map(t => `<span class="res-tag-chip">#${t}</span>`).join('');
+        const tagsHtml = (item.tags || []).map(t => `<span class="res-tag-chip">#${escapeHtml(t)}</span>`).join('');
+        const safeId = escapeHtml(item.id);
+        const safeVersion = escapeHtml(item.version);
+        const safeLeadCode = escapeHtml(item.leadCode);
+        const safeHref = safeUrl(item.downloadUrl);
 
         const gateHtml = isVip ? `
             <div class="res-download-gate">
                 <div class="res-gate-info">
-                    <span class="res-gate-ver">TÀI NGUYÊN ĐỘC QUYỀN · ${item.version} · MÃ: ${item.leadCode}</span>
+                    <span class="res-gate-ver">TÀI NGUYÊN ĐỘC QUYỀN · ${safeVersion} · MÃ: ${safeLeadCode}</span>
                     <p>Tài nguyên chuyên sâu dành cho thành viên kết nối. Nhận toàn bộ mã nguồn, tài liệu và kịch bản qua Zalo/Telegram.</p>
                 </div>
                 <div class="res-gate-actions">
-                    <button type="button" class="btn-dl-vip" style="padding: 0.75rem 1.4rem; font-size: 0.95rem;" onclick="window.ResourcesApp.openVipModal('${item.id}')">
+                    <button type="button" class="btn-dl-vip" style="padding: 0.75rem 1.4rem; font-size: 0.95rem;" onclick="window.ResourcesApp.openVipModal('${safeId}')">
                         <i class="uil uil-comment-dots"></i> Nhận tài nguyên VIP ngay ↗
                     </button>
                 </div>
@@ -189,22 +196,22 @@
         ` : `
             <div class="res-download-gate">
                 <div class="res-gate-info">
-                    <span class="res-gate-ver">TẢI TRỰC TIẾP MIỄN PHÍ · ${item.version}</span>
+                    <span class="res-gate-ver">TẢI TRỰC TIẾP MIỄN PHÍ · ${safeVersion}</span>
                     <p>Tài nguyên chia sẻ cộng đồng miễn phí. Bạn có thể tải ngay bản cập nhật mới nhất.</p>
                 </div>
                 <div class="res-gate-actions">
-                    <a href="${item.downloadUrl || '#'}" target="_blank" rel="noopener noreferrer" class="btn-dl-direct" style="padding: 0.75rem 1.4rem; font-size: 0.95rem;">
-                        <i class="uil uil-arrow-circle-down"></i> Tải bản mới nhất (${item.version}) ↗
+                    <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="btn-dl-direct" style="padding: 0.75rem 1.4rem; font-size: 0.95rem;">
+                        <i class="uil uil-arrow-circle-down"></i> Tải bản mới nhất (${safeVersion}) ↗
                     </a>
                 </div>
             </div>
         `;
 
         // Why Created list
-        const whyCreatedHtml = (item.whyCreated || []).map(r => `<li>${r}</li>`).join('');
+        const whyCreatedHtml = (item.whyCreated || []).map(r => `<li>${escapeHtml(r)}</li>`).join('');
 
         // Features list
-        const featuresHtml = (item.features || []).map(f => `<li>${f}</li>`).join('');
+        const featuresHtml = (item.features || []).map(f => `<li>${escapeHtml(f)}</li>`).join('');
 
         // Related items
         const related = allResources.filter(r => r.category === item.category && r.id !== item.id).slice(0, 3);
@@ -214,17 +221,20 @@
                 <div class="res-grid" style="margin-top: 1.5rem;">
                     ${related.map(r => {
                         const relVip = r.access === 'vip';
+                        const relId = escapeHtml(r.id);
+                        const relSlug = escapeHtml(r.slug);
+                        const relHref = safeUrl(r.downloadUrl);
                         const relAccessBadge = relVip
                             ? `<span class="res-badge badge-vip"><i class="uil uil-shield-check"></i> VIP</span>`
                             : `<span class="res-badge badge-public"><i class="uil uil-check-circle"></i> MIỄN PHÍ</span>`;
                         const relActionBtn = relVip
-                            ? `<button type="button" class="btn-dl-vip" onclick="window.ResourcesApp.openVipModal('${r.id}')">Nhận VIP ↗</button>`
-                            : `<a href="${r.downloadUrl || '#'}" target="_blank" rel="noopener noreferrer" class="btn-dl-direct">Tải ngay <i class="uil uil-arrow-down"></i></a>`;
+                            ? `<button type="button" class="btn-dl-vip" onclick="window.ResourcesApp.openVipModal('${relId}')">Nhận VIP ↗</button>`
+                            : `<a href="${relHref}" target="_blank" rel="noopener noreferrer" class="btn-dl-direct">Tải ngay <i class="uil uil-arrow-down"></i></a>`;
                         return `
-                        <div class="res-card" data-cat="${r.category}" style="padding: 1.15rem 1.25rem;">
+                        <div class="res-card" data-cat="${escapeHtml(r.category)}" style="padding: 1.15rem 1.25rem;">
                             <div class="res-card-meta" style="margin-bottom: 0.65rem;">
                                 <div class="res-card-badges">
-                                    <span class="res-letter-block">[${r.typeCode}]</span>
+                                    <span class="res-letter-block">[${escapeHtml(r.typeCode)}]</span>
                                     ${relAccessBadge}
                                 </div>
                                 <div class="res-card-action">
@@ -232,12 +242,12 @@
                                 </div>
                             </div>
                             <h4 style="font-size: 1rem; margin-bottom: 0.4rem; color: var(--text-main);">
-                                <a href="#${r.slug}" onclick="window.ResourcesApp.navigateTo('${r.slug}', event)" style="color: inherit;">
-                                    ${r.title}
+                                <a href="#${relSlug}" onclick="window.ResourcesApp.navigateTo('${relSlug}', event)" style="color: inherit;">
+                                    ${escapeHtml(r.title)}
                                 </a>
                             </h4>
                             <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 0;">
-                                ${r.description}
+                                ${escapeHtml(r.description)}
                             </p>
                         </div>
                     `;}).join('')}
@@ -251,11 +261,11 @@
                 <div class="res-detail-hero-head">
                     <div style="flex: 1;">
                         <div class="res-card-meta" style="margin-bottom: 1rem;">
-                            <span class="res-letter-block">[${item.typeCode || 'AI'}]</span>
+                            <span class="res-letter-block">[${escapeHtml(item.typeCode || 'AI')}]</span>
                             ${accessBadge}
                         </div>
-                        <h1 class="res-detail-title">${item.title}</h1>
-                        <p class="res-detail-desc">${item.description}</p>
+                        <h1 class="res-detail-title">${escapeHtml(item.title)}</h1>
+                        <p class="res-detail-desc">${escapeHtml(item.description)}</p>
                         <div class="res-card-tags">
                             ${tagsHtml}
                         </div>
@@ -271,14 +281,14 @@
                     <div class="res-alert-box">
                         <i class="uil uil-shield-exclamation res-alert-icon"></i>
                         <div class="res-alert-text">
-                            <strong>Lưu ý kỹ thuật:</strong> ${item.alert}
+                            <strong>Lưu ý kỹ thuật:</strong> ${escapeHtml(item.alert)}
                         </div>
                     </div>
                 ` : ''}
 
                 <section class="res-section-block">
                     <h2 class="res-section-title"><i class="uil uil-info-circle"></i> 1. TỔNG QUAN TÀI NGUYÊN</h2>
-                    <p class="res-prose">${item.overview || item.description}</p>
+                    <p class="res-prose">${escapeHtml(item.overview || item.description)}</p>
                 </section>
 
                 ${whyCreatedHtml ? `
@@ -302,8 +312,8 @@
                 ${item.caseStudy ? `
                     <section class="res-section-block">
                         <h2 class="res-section-title"><i class="uil uil-flask"></i> 4. VÍ DỤ THỰC CHIẾN (CASE STUDY)</h2>
-                        <div class="res-prose" style="background: rgba(255, 255, 255, 0.03); border-left: 3px solid var(--accent-cyan); padding: 1.25rem; border-radius: 0 var(--radius-md) var(--radius-md) 0;">
-                            ${item.caseStudy}
+                        <div class="res-prose res-case-study">
+                            ${escapeHtml(item.caseStudy)}
                         </div>
                     </section>
                 ` : ''}
@@ -312,7 +322,7 @@
                     <section class="res-section-block">
                         <h2 class="res-section-title"><i class="uil uil-cog"></i> 5. HƯỚNG DẪN CÀI ĐẶT & KÍCH HOẠT</h2>
                         <div class="res-prose" style="white-space: pre-line; margin-bottom: 1rem;">
-                            ${item.installation}
+                            ${escapeHtml(item.installation)}
                         </div>
                     </section>
                 ` : ''}
@@ -334,14 +344,23 @@
         `;
     }
 
-    // Helper: Escape HTML
+    // Helper: Escape HTML & Sanitize URLs
     function escapeHtml(str) {
-        return str
+        return String(str ?? '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    function safeUrl(url) {
+        if (!url || typeof url !== 'string') return '#';
+        const trimmed = url.trim();
+        if (/^(https?:\/\/|\/|\.\/|\.\.\/)/i.test(trimmed)) {
+            return escapeHtml(trimmed);
+        }
+        return '#';
     }
 
     // 6. Router & Navigation
@@ -392,10 +411,13 @@
     }
 
     // 7. VIP Lead Modal Logic
+    let lastVipTrigger = null;
+
     function openVipModal(id) {
         const item = allResources.find(r => r.id === id);
         if (!item) return;
 
+        lastVipTrigger = document.activeElement;
         currentVipItem = item;
         if (vipTargetName) vipTargetName.textContent = item.title;
         if (vipCodeTag) vipCodeTag.textContent = `Mã: ${item.leadCode || 'VIP-MEMBER'}`;
@@ -408,17 +430,22 @@
         }
 
         if (vipModalOverlay) {
+            vipModalOverlay.inert = false;
             vipModalOverlay.classList.add('active');
             vipModalOverlay.setAttribute('aria-hidden', 'false');
+            vipModalClose?.focus();
         }
     }
 
     function closeVipModal() {
         if (vipModalOverlay) {
             vipModalOverlay.classList.remove('active');
+            vipModalOverlay.inert = true;
             vipModalOverlay.setAttribute('aria-hidden', 'true');
         }
         currentVipItem = null;
+        lastVipTrigger?.focus?.();
+        lastVipTrigger = null;
     }
 
     function copyTemplate() {
@@ -426,8 +453,8 @@
         const text = vipTemplateText.textContent;
         navigator.clipboard.writeText(text).then(() => {
             showToast('Đã sao chép tin nhắn mẫu! Hãy mở Zalo và dán tin nhắn gửi ngay.');
-        }).catch(err => {
-            console.error('Clipboard copy error:', err);
+        }).catch(() => {
+            showToast('Không thể tự động sao chép, vui lòng bôi đen và copy thủ công.');
         });
     }
 
@@ -435,6 +462,8 @@
         const code = decodeURIComponent(encodedCode);
         navigator.clipboard.writeText(code).then(() => {
             showToast('Đã sao chép mã lệnh vào clipboard!');
+        }).catch(() => {
+            showToast('Không thể sao chép tự động, vui lòng bôi đen đoạn mã.');
         });
     }
 
@@ -496,8 +525,22 @@
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && vipModalOverlay && vipModalOverlay.classList.contains('active')) {
+            if (!vipModalOverlay || !vipModalOverlay.classList.contains('active')) return;
+            if (e.key === 'Escape') {
                 closeVipModal();
+            } else if (e.key === 'Tab') {
+                const focusables = Array.from(vipModalOverlay.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled);
+                if (focusables.length) {
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
             }
         });
 
